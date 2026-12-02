@@ -56,7 +56,7 @@ jobs:
 
       - name: Deploy to Cloudflare Pages (staging preview)
         working-directory: web
-        run: npx wrangler pages deploy dist --project-name=nnn-jukebox --branch=staging --commit-hash="$(git rev-parse HEAD)" --commit-message="${{ steps.tag.outputs.name }}"
+        run: npx wrangler pages deploy dist --project-name=jukebox --branch=staging --commit-hash="$(git rev-parse HEAD)" --commit-message="${{ steps.tag.outputs.name }}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
