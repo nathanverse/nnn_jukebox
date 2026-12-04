@@ -3,10 +3,15 @@ name: Deploy web (staging)
 on:
   workflow_dispatch:
     inputs:
-      tag:
-        description: 'Tag to create from latest main (blank = auto, e.g. v2026.12.02-1530)'
-        required: false
-        type: string
+      bump:
+        description: 'SemVer bump applied to the latest vX.Y.Z tag'
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        default: patch
 
 concurrency:
   group: deploy-web
@@ -27,10 +32,16 @@ jobs:
       - name: Create and push tag
         id: tag
         run: |
-          TAG="${{ inputs.tag }}"
-          if [ -z "$TAG" ]; then
-            TAG="v$(date -u +%Y.%m.%d-%H%M)"
-          fi
+          git fetch --tags
+          LAST=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1)
+          LAST=${LAST:-v0.0.0}
+          IFS='.' read -r MAJOR MINOR PATCH <<< "${LAST#v}"
+          case "${{ inputs.bump }}" in
+            major) MAJOR=$((MAJOR+1)); MINOR=0; PATCH=0 ;;
+            minor) MINOR=$((MINOR+1)); PATCH=0 ;;
+            *)     PATCH=$((PATCH+1)) ;;
+          esac
+          TAG="v$MAJOR.$MINOR.$PATCH"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag "$TAG"
