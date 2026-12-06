@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jukebox</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#22140b; --surface:#531e08; --text:#b99b81; --accent:#aa2f13; --muted:#4c4622; --head:#f1e6d8;
+  --grot:'Familjen Grotesk',system-ui,sans-serif; --pix:'Pixelify Sans',ui-monospace,monospace;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--grot);font-size:15px;line-height:1.4;min-width:1100px;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:2px solid var(--head);outline-offset:3px;border-radius:6px}
+a{color:inherit}
+.pix{font-family:var(--pix)}
+
+.app{display:grid;grid-template-columns:minmax(520px,5fr) 6fr;height:calc(100vh - 34px)}
+
+/* ---------- Jukebox (left) ---------- */
+.juke{display:flex;flex-direction:column;padding:36px 56px 32px 56px;min-height:0;overflow:auto}
+.banner{display:flex;align-items:baseline;gap:14px;font-family:var(--pix);font-size:16px;color:var(--head);min-height:24px}
+.banner .song{color:var(--text);font-family:var(--grot);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.banner .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none;align-self:center}
+.banner .dot.live{animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.7);opacity:.5}}
+
+.week{margin-top:5vh}
+.week h1{font-weight:600;color:var(--head);font-size:clamp(56px,10.5vh,104px);line-height:.92;letter-spacing:-.045em}
+.week p{margin-top:2.4vh;max-width:44ch;font-size:16px;line-height:1.5}
+.week .imgs{display:flex;gap:8px;margin-top:2vh}
+.week .imgs svg{width:44px;height:44px;border-radius:8px;display:block}
+
+.spacer{flex:1;min-height:16px}
+
+.notice{margin-bottom:18px;padding-left:16px;border-left:3px solid var(--accent);animation:in .28s var(--ease)}
+.notice .msg{color:var(--head);font-size:16px;line-height:1.4}
+.notice .sub{font-size:13px;margin-top:2px}
+.notice .acts{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.notice.prompt{background:var(--surface);border:0;border-radius:18px;padding:18px 20px}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 20px;border-radius:999px;font-weight:500;font-size:15px;border:1px solid var(--text);color:var(--head);transition:background .15s,opacity .15s}
+.btn:hover:not(:disabled){background:rgba(241,230,216,.1)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--head)}
+.btn.primary:hover:not(:disabled){background:#c03618}
+.btn:disabled{opacity:.4;border-color:var(--muted)}
+.btn.primary:disabled{background:var(--muted);border-color:var(--muted)}
+.btn.small{height:30px;padding:0 14px;font-size:14px}
+.btn svg{width:12px;height:12px;fill:currentColor}
+
+.np{background:var(--surface);border-radius:22px;padding:22px;transition:opacity .3s}
+.np.dim .cover,.np.dim .meta{opacity:.5}
+.np .top{display:flex;gap:20px;align-items:center}
+.np .cover svg{width:104px;height:104px;border-radius:12px;display:block}
+.np .meta{min-width:0;transition:opacity .3s}
+.np .title{font-size:24px;font-weight:600;color:var(--head);letter-spacing:-.02em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np .artist{margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np .by{margin-top:8px;font-size:13px}
+.np .by b{font-weight:600;color:var(--head)}
+.prog{margin-top:22px}
+.bar{height:4px;border-radius:2px;background:var(--muted);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--head)}
+.times{display:flex;justify-content:space-between;margin-top:8px;font-family:var(--pix);font-size:13px}
+.ctrl{display:flex;align-items:center;gap:10px;margin-top:16px}
+.ctrl .push{margin-left:auto}
+.link{font-size:13px;text-decoration:underline;text-underline-offset:3px;color:var(--text)}
+.link:hover:not(:disabled){color:var(--head)}
+.attr{font-size:12px;margin-top:16px}
+
+/* ---------- Right ---------- */
+.right{border-left:1px solid var(--muted);padding:36px 40px 0 40px;display:flex;flex-direction:column;min-height:0}
+.search{position:relative}
+.search input{width:100%;height:46px;border-radius:999px;border:1px solid var(--muted);background:transparent;color:var(--head);font:inherit;font-size:16px;padding:0 20px 0 46px;transition:border-color .15s}
+.search input::placeholder{color:var(--text);opacity:.7}
+.search input:focus{outline:none;border-color:var(--text)}
+.search svg{position:absolute;left:18px;top:14px;width:18px;height:18px;stroke:var(--text);fill:none;stroke-width:2;stroke-linecap:round}
+.hint{min-height:22px;margin-top:8px;padding-left:20px;font-size:13px}
+.inner{flex:1;min-height:0;display:grid;grid-template-columns:1fr 196px;gap:36px;margin-top:8px}
+.col{min-height:0;overflow-y:auto;padding-bottom:32px;scrollbar-width:thin;scrollbar-color:var(--muted) transparent}
+.col h2{font-family:var(--pix);font-weight:400;font-size:17px;color:var(--head);margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline}
+.col h2 span{font-family:var(--grot);font-size:13px;color:var(--text)}
+
+.list{animation:in .22s var(--ease)}
+.row{display:grid;grid-template-columns:44px minmax(0,1.5fr) minmax(0,1fr) 78px;gap:14px;align-items:center;padding:9px 8px;margin:0 -8px;border-radius:12px;transition:background .15s}
+.row:hover,.row:focus-within{background:var(--surface)}
+.row.now{background:var(--surface)}
+.row svg{width:44px;height:44px;border-radius:7px;display:block}
+.row .t{color:var(--head);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .a,.row .al{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.row .by{font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:4px}
+.row .by b{font-weight:500;color:var(--head)}
+.rm{width:24px;height:24px;border-radius:50%;opacity:0;transition:opacity .15s,background .15s;line-height:1;font-size:15px}
+.row:hover .rm,.row:focus-within .rm{opacity:1}
+.rm:hover{background:var(--accent);color:var(--head)}
+.empty{padding:28px 0;max-width:30ch;line-height:1.5}
+.empty b{display:block;color:var(--head);font-size:17px;font-weight:500;margin-bottom:4px}
+
+.hist{list-style:none}
+.hist button{display:block;width:100%;text-align:left;padding:10px 12px 10px 14px;border-radius:12px;position:relative;transition:background .15s}
+.hist button:hover{background:rgba(83,30,8,.6)}
+.hist .sel{background:var(--surface)}
+.hist .sel::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--accent)}
+.hist .w{font-weight:600;color:var(--head)}
+.hist .d{font-family:var(--pix);font-size:13px;margin-top:1px}
+.hist .n{font-size:14px;margin-top:1px}
+
+/* ---------- State switcher ---------- */
+.sw{position:fixed;left:0;right:0;bottom:0;height:34px;display:flex;align-items:center;gap:4px;padding:0 14px;background:var(--bg);border-top:1px solid var(--muted);font-family:var(--pix);font-size:12px;opacity:.55;transition:opacity .2s}
+.sw:hover,.sw:focus-within{opacity:1}
+.sw span{margin-right:6px}
+.sw button{padding:2px 8px;border-radius:999px}
+.sw button:hover{color:var(--head)}
+.sw button.on{background:var(--surface);color:var(--head)}
+.sw label{margin-left:auto;display:flex;gap:6px;align-items:center;cursor:pointer}
+.sw input{accent-color:var(--accent)}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="juke" id="juke" aria-label="Jukebox"></section>
+  <section class="right" aria-label="Search and history">
+    <div class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="q" type="search" placeholder="Search Spotify for a song to add" autocomplete="off" aria-label="Search songs">
+    </div>
+    <div class="hint" id="hint" aria-live="polite"></div>
+    <div class="inner">
+      <div class="col" id="songs"></div>
+      <div class="col" id="hist"></div>
+    </div>
+  </section>
+</div>
+
+<nav class="sw" id="sw" aria-label="Prototype state switcher"></nav>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = s => Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+
+/* ---------- mock data ---------- */
+const SONGS = [
+  {id:1, title:'The Less I Know the Better', artist:'Tame Impala', album:'Currents', dur:216},
+  {id:2, title:'Kyoto', artist:'Phoebe Bridgers', album:'Punisher', dur:184},
+  {id:3, title:'Maria También', artist:'Khruangbin', album:'Mordechai', dur:229},
+  {id:4, title:'Weird Fishes / Arpeggi', artist:'Radiohead', album:'In Rainbows', dur:318},
+  {id:5, title:'Dreams', artist:'Fleetwood Mac', album:'Rumours', dur:257},
+  {id:6, title:'Show Me How', artist:'Men I Trust', album:'Oncle Jazz', dur:225},
+  {id:7, title:'Be Sweet', artist:'Japanese Breakfast', album:'Jubilee', dur:197},
+  {id:8, title:'Space Song', artist:'Beach House', album:'Depression Cherry', dur:320},
+  {id:9, title:'Chamber of Reflection', artist:'Mac DeMarco', album:'Salad Days', dur:231},
+  {id:10, title:'(No One Knows Me) Like the Piano', artist:'Sampha', album:'Process', dur:197},
+  {id:11, title:'Baby', artist:'Four Tet', album:'There Is Love in You', dur:309},
+  {id:12, title:'Not', artist:'Big Thief', album:'Two Hands', dur:362},
+  {id:13, title:'Nights', artist:'Frank Ocean', album:'Blonde', dur:307},
+  {id:14, title:'Pink + White', artist:'Frank Ocean', album:'Blonde', dur:184},
+  {id:15, title:'Float On', artist:'Modest Mouse', album:'Good News for People Who Love Bad News', dur:208},
+  {id:16, title:'Motion Picture Soundtrack', artist:'Radiohead', album:'Kid A', dur:200},
+  {id:17, title:'Sunset', artist:'The Midnight', album:'Endless Summer', dur:275},
+  {id:18, title:'Heat Waves', artist:'Glass Animals', album:'Dreamland', dur:239},
+  {id:19, title:'Re: Stacks', artist:'Bon Iver', album:'For Emma, Forever Ago', dur:401},
+  {id:20, title:'Pink Moon', artist:'Nick Drake', album:'Pink Moon', dur:124},
+];
+const song = id => SONGS.find(s => s.id === id);
+
+const WEEKS = [
+  {n:12, title:'Rainy season', date:'Dec 6, 2026', time:'19:30', current:true,
+   desc:'Songs that sound like the city in the rain. Slow, wet, a little neon. Bring something to hum along to.',
+   picks:[['Linh',5],['Minh',3],['You',8],['Linh',2],['Hana',6],['Minh',19],['You',9],['Hana',13]]},
+  {n:11, title:'Songs for the drive home', date:'Nov 29, 2026', time:'19:30',
+   picks:[['Minh',1],['Linh',17],['Hana',18],['You',4],['Linh',12]]},
+  {n:10, title:'Guilty pleasures', date:'Nov 22, 2026', time:'19:00',
+   picks:[['Hana',18],['You',7],['Minh',15],['Linh',14]]},
+  {n:9, title:'First records we owned', date:'Nov 15, 2026', time:'19:30',
+   picks:[['You',16],['Linh',20],['Minh',4],['Hana',10],['Linh',5]]},
+  {n:8, title:'One-hit wonders', date:'Nov 8, 2026', time:'19:30',
+   picks:[['Minh',15],['Hana',1],['You',6]]},
+  {n:7, title:'Songs without words', date:'Nov 1, 2026', time:'20:00',
+   picks:[['Linh',11],['You',3],['Hana',8],['Minh',17]]},
+  {n:6, title:'Covers night', date:'Oct 25, 2026', time:'19:30',
+   picks:[['Hana',2],['Minh',19],['Linh',20]]},
+];
+WEEKS.forEach(w => w.picks = w.picks.map(([by,sid]) => ({by,sid})));
+const CUR = WEEKS[0];
+const SAVED = CUR.picks.slice();
+
+/* flat covers from the palette */
+const COMBOS = [['#aa2f13','#f1e6d8'],['#4c4622','#b99b81'],['#b99b81','#22140b'],['#f1e6d8','#aa2f13'],['#531e08','#b99b81'],['#22140b','#aa2f13'],['#aa2f13','#22140b'],['#4c4622','#f1e6d8']];
+function cover(seed){
+  const [a,b] = COMBOS[seed % COMBOS.length];
+  const v = seed % 4;
+  const shape = v===0 ? `<circle cx="20" cy="20" r="11" fill="${b}"/>`
+              : v===1 ? `<path d="M0 26h40v14H0z" fill="${b}"/>`
+              : v===2 ? `<path d="M20 6l14 26H6z" fill="${b}"/>`
+              :         `<circle cx="20" cy="20" r="14" fill="${b}"/><circle cx="20" cy="20" r="4" fill="${a}"/>`;
+  return `<svg viewBox="0 0 40 40" role="img" aria-label="Album cover"><rect width="40" height="40" fill="${a}"/>${shape}</svg>`;
+}
+
+/* ---------- state ---------- */
+const S = {st:'other', holder:'Linh', from:'other', playing:true, np:0, pos:73, admin:false, sel:12, q:'', status:''};
+const STATES = [
+  ['idle','idle'],['me','I am listening'],['other','someone else'],['takeover','takeover prompt'],['stolen','stolen'],
+  ['outside','outside takeover'],['disabled','disabled'],['spotify','Spotify disconnected'],['empty','no picks']
+];
+function setState(k){
+  if(k !== 'empty') { if(!CUR.picks.length) CUR.picks = SAVED.slice(); }
+  if(k === 'empty'){ CUR.picks = []; S.st = 'idle'; }
+  else if(k === 'takeover'){ S.from = 'other'; S.holder = 'Linh'; S.st = 'takeover'; S.playing = true; }
+  else {
+    S.st = k;
+    if(k === 'stolen'){ S.holder = 'Minh'; S.playing = true; }
+    if(k === 'other'){ S.holder = 'Linh'; S.playing = true; }
+    if(k === 'me'){ S.playing = true; }
+  }
+  if(['me','other','takeover','stolen','outside'].includes(S.st) && S.pos === 0) S.pos = 73;
+  S.np = Math.min(S.np, Math.max(CUR.picks.length-1,0));
+  renderAll();
+}
+const isActive = () => (S.st==='me'&&S.playing) || ['other','takeover','stolen'].includes(S.st);
+const hasTrack = () => ['me','other','takeover','stolen','outside'].includes(S.st) && CUR.picks.length;
+const track = () => { const p = CUR.picks[S.np]; return p ? {...song(p.sid), by:p.by} : null; };
+
+/* ---------- jukebox render ---------- */
+const ICON = {
+  play:'<svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z"/></svg>',
+  pause:'<svg viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>',
+  skip:'<svg viewBox="0 0 12 12"><path d="M1 1l7 5-7 5zM9 1h2v10H9z"/></svg>',
+};
+function renderJuke(){
+  const t = track(), st = S.st;
+  const listener = {me:'You', other:S.holder, takeover:S.holder, stolen:S.holder, outside:'You'}[st];
+  let banner;
+  if(listener && t){
+    const word = st==='outside' ? 'have the aux, paused' : (listener==='You' ? 'have the aux' : 'has the aux');
+    banner = `<span class="dot ${isActive()?'live':''}"></span><span>🎧 ${listener} ${word}</span><span class="song">${esc(t.title)} by ${esc(t.artist)}</span>`;
+  } else if(st==='idle' || st==='spotify' && false) {
+    banner = `<span class="dot"></span><span>Nobody's on the aux. Hit play and it's yours.</span>`;
+  } else {
+    banner = `<span class="dot"></span><span>Nobody's on the aux.</span>`;
+  }
+
+  let notice = '';
+  if(st==='takeover'){
+    notice = `<div class="notice prompt" role="alertdialog" aria-label="Steal the aux">
+      <div class="msg">${S.holder} is vibing to the jukebox right now. Steal the aux?</div>
+      <div class="acts"><button class="btn primary" data-a="steal">Steal it 😈</button><button class="btn" data-a="nah">Nah, let them vibe</button></div></div>`;
+  } else if(st==='stolen'){
+    notice = `<div class="notice"><div class="msg">Minh stole the aux. Your music has left the building.</div>
+      <div class="acts"><button class="btn primary small" data-a="stealback">Steal it back</button></div></div>`;
+  } else if(st==='outside'){
+    const t2 = track();
+    notice = `<div class="notice"><div class="msg">Someone else took over the Spotify account.</div>
+      <div class="sub">${t2?`Paused at ${fmt(S.pos)} on ${esc(t2.title)}. Your spot is saved.`:''}</div>
+      <div class="acts"><button class="btn primary small" data-a="takeback">Take it back</button></div></div>`;
+  } else if(st==='disabled'){
+    notice = `<div class="notice"><div class="msg">Jukebox disabled by admin.</div>
+      ${S.admin?'<div class="acts"><button class="btn primary small" data-a="enable">Enable jukebox</button></div>':'<div class="sub">Play comes back when the host switches it on.</div>'}</div>`;
+  } else if(st==='spotify'){
+    notice = S.admin
+      ? `<div class="notice"><div class="msg">Spotify is disconnected. Reconnect to bring the jukebox back.</div><div class="sub">Connection expired Dec 3, 2026.</div>
+         <div class="acts"><button class="btn primary small" data-a="reconnect">Reconnect Spotify</button></div></div>`
+      : `<div class="notice"><div class="msg">Spotify is disconnected.</div><div class="sub">The host needs to reconnect it before anyone can play.</div></div>`;
+  } else if(!CUR.picks.length){
+    notice = `<div class="notice"><div class="msg">No picks yet.</div><div class="sub">Search for a song and add the first one to Week ${CUR.n}.</div></div>`;
+  }
+
+  /* now playing */
+  const showT = hasTrack() ? t : null;
+  const dim = !showT;
+  const idleTitle = !CUR.picks.length ? 'Nothing to play yet' : 'Nothing playing';
+  const idleSub = !CUR.picks.length ? 'The week has no picks.' : `A random pick from Week ${CUR.n} starts when you press play.`;
+  const dur = showT ? showT.dur : 0;
+
+  const blocked = ['disabled','spotify','outside'].includes(st) || !CUR.picks.length || st==='takeover';
+  const playing = st==='me' && S.playing;
+  const playLabel = playing ? 'Pause' : 'Play';
+  const canSkip = st==='me';
+
+  $('juke').innerHTML = `
+    <div class="banner">${banner}</div>
+    <div class="week">
+      <h1>Week ${CUR.n}<br>${esc(CUR.title)}</h1>
+      <p>${esc(CUR.desc)}</p>
+      <div class="imgs" aria-label="Week images">${[31,32,35].map(cover).join('')}</div>
+    </div>
+    <div class="spacer"></div>
+    ${notice}
+    <div class="np ${dim?'dim':''}">
+      <div class="top">
+        <div class="cover">${showT ? cover(showT.id) : cover(1).replace(/fill="[^"]+"/g,'fill="#22140b"')}</div>
+        <div class="meta">
+          <div class="title">${showT ? esc(showT.title) : idleTitle}</div>
+          <div class="artist">${showT ? esc(showT.artist) : idleSub}</div>
+          ${showT ? `<div class="by">Picked by <b>${esc(showT.by)}</b></div>` : ''}
+        </div>
+      </div>
+      <div class="prog">
+        <div class="bar"><i id="fill"></i></div>
+        <div class="times"><span id="pos">0:00</span><span id="dur">${showT?fmt(dur):'0:00'}</span></div>
+      </div>
+      <div class="ctrl">
+        <button class="btn primary" data-a="play" ${blocked?'disabled':''}>${playing?ICON.pause:ICON.play}${playLabel}</button>
+        <button class="btn" data-a="skip" ${canSkip?'':'disabled'}>${ICON.skip}Skip</button>
+        ${S.admin && st!=='disabled' ? '<button class="link push" data-a="disable">Disable jukebox</button>' : ''}
+      </div>
+      <div class="attr"><a href="https://open.spotify.com" target="_blank" rel="noopener">Playing via Spotify</a></div>
+    </div>`;
+  updateProgress();
+}
+function updateProgress(){
+  const t = track();
+  if(!$('fill')) return;
+  if(!hasTrack() || !t){ $('fill').style.width = '0'; $('pos').textContent = '0:00'; return; }
+  $('fill').style.width = (S.pos / t.dur * 100) + '%';
+  $('pos').textContent = fmt(S.pos);
+}
+
+/* jukebox actions */
+$('juke').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if(!b) return;
+  const a = b.dataset.a;
+  if(a==='play'){
+    if(S.st==='idle'){ S.np = Math.floor(Math.random()*CUR.picks.length); S.pos = 0; S.st = 'me'; S.playing = true; }
+    else if(S.st==='me'){ S.playing = !S.playing; }
+    else if(S.st==='other' || S.st==='stolen'){ S.from = S.st; S.st = 'takeover'; }
+  }
+  else if(a==='skip') next();
+  else if(a==='steal' || a==='stealback' && false){ S.st = 'me'; S.playing = true; }
+  else if(a==='stealback'){ S.from = 'stolen'; S.st = 'takeover'; }
+  else if(a==='nah'){ S.st = S.from; }
+  else if(a==='takeback'){ S.st = 'me'; S.playing = true; }
+  else if(a==='enable' || a==='reconnect'){ S.st = 'idle'; S.pos = 0; }
+  else if(a==='disable'){ S.st = 'disabled'; }
+  renderAll();
+});
+function next(){ if(!CUR.picks.length) return; S.np = (S.np + 1) % CUR.picks.length; S.pos = 0; renderJuke(); renderSongs(); }
+setInterval(() => {
+  const t = track();
+  if(!isActive() || !t) return;
+  S.pos++;
+  if(S.pos >= t.dur) next(); else updateProgress();
+}, 1000);
+
+/* ---------- right side ---------- */
+function weekByN(n){ return WEEKS.find(w => w.n === n); }
+function renderHist(){
+  $('hist').innerHTML = `<h2>History</h2><ul class="hist">` + WEEKS.map(w => `
+    <li><button data-n="${w.n}" class="${w.n===S.sel?'sel':''}" ${w.n===S.sel?'aria-current="true"':''}>
+      ${w.current ? '<div class="w">Current week</div>' : `<div class="w">Week ${w.n}</div><div class="d">${w.date}, ${w.time}</div><div class="n">${esc(w.title)}</div>`}
+    </button></li>`).join('') + `</ul>`;
+}
+$('hist').addEventListener('click', e => {
+  const b = e.target.closest('[data-n]'); if(!b) return;
+  S.sel = +b.dataset.n; S.q = ''; $('q').value = ''; S.status = '';
+  renderHist(); renderSongs(); renderHint();
+});
+
+function renderHint(){
+  let h = S.status;
+  if(!h && S.sel !== CUR.n) h = `Adds to the current week (Week ${CUR.n})`;
+  $('hint').textContent = h;
+}
+
+function canRemove(p, w){ return w.current && (S.admin || p.by === 'You'); }
+
+function renderSongs(){
+  const el = $('songs');
+  if(S.q.trim()){
+    if(S.searching){ el.innerHTML = `<h2>Results</h2><div class="empty">Searching Spotify…</div>`; return; }
+    const q = S.q.trim().toLowerCase();
+    const res = SONGS.filter(s => (s.title+' '+s.artist+' '+s.album).toLowerCase().includes(q)).slice(0,10);
+    const rows = res.map(s => {
+      const added = CUR.picks.some(p => p.sid === s.id);
+      return `<div class="acts"><div>${cover(s.id)}</div>
+        <div><div class="t">${esc(s.title)}</div><div class="a">${esc(s.artist)}</div></div>
+        <div class="al">${esc(s.album)}</div>
+        <div><button class="btn primary small" data-add="${s.id}" ${added?'disabled':''}>${added?'Added':'Add'}</button></div></div>`;
+    }).join('');
+    el.innerHTML = `<h2>Results <span>${res.length} from Spotify</span></h2><div class="list">${rows || `<div class="empty"><b>Nothing found</b>Try a different spelling or the artist's name.</div>`}</div>`;
+    return;
+  }
+  const w = weekByN(S.sel);
+  const head = w.current ? `This week` : `Week ${w.n}`;
+  const rows = w.picks.map((p,i) => {
+    const s = song(p.sid);
+    const now = w.current && hasTrack() && i === S.np;
+    return `<div class="row ${now?'now':''}"><div>${cover(s.id)}</div>
+      <div><div class="t">${esc(s.title)}</div><div class="a">${esc(s.artist)}</div></div>
+      <div class="al">${esc(s.album)}</div>
+      <div class="by"><b>${esc(p.by)}</b>${canRemove(p,w)?`<button class="rm" data-rm="${i}" aria-label="Remove ${esc(s.title)}" title="Remove">✕</button>`:''}</div></div>`;
+  }).join('');
+  el.innerHTML = `<h2>${head} <span>${w.picks.length} pick${w.picks.length===1?'':'s'}</span></h2>` +
+    (rows ? `<div class="list" key="${w.n}">${rows}</div>` : `<div class="empty"><b>No picks yet</b>Search for a song above and add the first one.</div>`);
+}
+$('songs').addEventListener('click', e => {
+  const add = e.target.closest('[data-add]');
+  if(add){
+    const s = song(+add.dataset.add);
+    CUR.picks.push({by:'You', sid:s.id});
+    S.status = `Added "${s.title}" to Week ${CUR.n}`;
+    renderSongs(); renderHint(); renderJuke();
+    clearTimeout(S.stT); S.stT = setTimeout(() => { S.status = ''; renderHint(); }, 3000);
+    return;
+  }
+  const rm = e.target.closest('[data-rm]');
+  if(rm){
+    const i = +rm.dataset.rm;
+    CUR.picks.splice(i,1);
+    if(i < S.np) S.np--;
+    else if(i === S.np) S.pos = 0;
+    S.np = Math.min(S.np, Math.max(CUR.picks.length-1,0));
+    renderSongs(); renderJuke();
+  }
+});
+
+/* debounced search */
+let deb;
+$('q').addEventListener('input', e => {
+  S.q = e.target.value; clearTimeout(deb);
+  S.status = '';
+  if(!S.q.trim()){ S.searching = false; renderSongs(); renderHint(); return; }
+  S.searching = true; renderSongs(); renderHint();
+  deb = setTimeout(() => { S.searching = false; renderSongs(); }, 350);
+});
+
+/* ---------- switcher ---------- */
+function renderSw(){
+  const cur = !CUR.picks.length ? 'empty' : S.st;
+  $('sw').innerHTML = `<span>state</span>` + STATES.map(([k,l]) => `<button data-s="${k}" class="${k===cur?'on':''}">${l}</button>`).join('') +
+    `<label><input type="checkbox" id="adm" ${S.admin?'checked':''}> admin</label>`;
+}
+$('sw').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(b) setState(b.dataset.s); });
+$('sw').addEventListener('change', e => { if(e.target.id==='adm'){ S.admin = e.target.checked; renderAll(); } });
+
+function renderAll(){ renderJuke(); renderHist(); renderSongs(); renderHint(); renderSw(); }
+renderAll();
+</script>
+</body>
+</html>
