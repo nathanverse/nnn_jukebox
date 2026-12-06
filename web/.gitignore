@@ -23,3 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 .secret
+
+# Impeccable: per-machine files (config.json, design.json, PRODUCT.md and DESIGN.md are committed)
+.impeccable/config.local.json
+.impeccable/hook.cache.json
