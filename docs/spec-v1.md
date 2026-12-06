@@ -2,20 +2,22 @@
 
 ## 1. Overview
 
-Jukebox is a small web app for a band's weekly meetup. Each week, members pick songs from Spotify into that week's playlist. At the meetup, a shared jukebox page plays the current week's picks in random order through one speaker.
+Jukebox is a small web app for a band's weekly meetup. Each week, members pick songs from Spotify into that week's playlist. Any member can start the jukebox at any time, and it plays the latest week's picks in random order.
 
-Playback uses the host's Spotify Premium account. Members never sign in to Spotify.
+Playback uses the admin's Spotify Premium account, which the admin authorizes once. Members never sign in to Spotify; the app plays through the admin's account on their behalf. The admin can switch the jukebox off, so nobody can play it until it is switched on again.
 
 ## 2. Goals and non-goals
 
 **Goals (v1)**
 - Members can search Spotify and add songs to the current week's playlist.
-- One central jukebox plays the latest week's picks in random order for everyone in the room.
+- Any member can play the jukebox at any time (while it is enabled). It plays only the latest week's picks, in random order.
+- The admin starts each new week, with a title, a short description and optional small images.
+- The admin can disable the jukebox, which blocks playback for all members until it is enabled again.
 - Members can see what is playing and who picked it.
 - Setup and running cost stay close to zero (domain only).
 
 **Non-goals (v1)**
-- Personal listening sessions, or members hearing different songs at the same time. One Spotify account can only play one stream at a time.
+- Personal listening sessions, or members hearing different songs at the same time. One Spotify account can only play one stream at a time, so there is one active player at any moment.
 - Members connecting their own Spotify accounts.
 - Playback on mobile browsers.
 - Public or commercial use.
@@ -24,55 +26,84 @@ Playback uses the host's Spotify Premium account. Members never sign in to Spoti
 
 | Role | Who | How they sign in |
 |---|---|---|
-| Host | The owner of the Spotify Premium account; runs the jukebox at meetups | Admin password, then a one-time Spotify connection |
-| Member | Band members | Join link or room code, plus a display name |
+| Host (admin) | The owner of the Spotify Premium account; starts weeks, enables or disables the jukebox, manages invites | Admin password, then a one-time Spotify connection |
+| Member | Band members | Register once through a one-time invite link, then log in with their own username and password |
 
 ## 4. Core concepts
 
-- **Week**: a weekly meetup period. Exactly one week is "current" at a time.
+- **Week**: a weekly meetup period with a title, a short description and optional small images. Exactly one week is "current" (the latest) at a time. Only the admin can start a new week, which makes it current.
 - **Weekly playlist**: the set of picks for one week. It lives in the app's database, not in Spotify.
 - **Pick**: one song added by one member to one week's playlist.
-- **Jukebox**: the shared player page, open on the meetup laptop connected to the speaker. It is the only place audio plays.
-- **Jukebox state**: `running` or `stopped`, set by the host.
+- **Jukebox**: the shared player page. Any member can open it and press Play; the page registers as a Spotify playback device and audio plays there. The jukebox always uses the admin's Spotify account.
+- **Jukebox switch**: `enabled` or `disabled`, set only by the admin. While `disabled`, no member can play.
+- **Playback session**: one member's running play on the jukebox (`playing` or `idle`). Only one session is active at a time.
 
 ## 5. Functional requirements
 
-### 5.1 Joining
-- A member opens the join link (or enters the room code) and a display name, and gets a member session.
-- The host can rotate the room code if it leaks.
+### 5.1 Joining and login
+- The host creates a **one-time invite link** from a host-only page.
+- A person who opens the link lands on a registration page and creates their own credentials (username, password, display name). Only people with a valid link can register.
+- The link is single-use: once a registration succeeds, the link is consumed and cannot be used again. Expired, used or revoked links show an error and no form.
+- After registering, the member is signed in. Later visits use the login page with the same credentials.
+- The host can list pending invites and revoke any of them.
+- Passwords are stored only as hashes (argon2id or bcrypt); login attempts are rate-limited.
 
 ### 5.2 Searching songs
 - A member types a query; the app shows matching tracks with cover image, title, artist(s) and album name.
 - Search requests are debounced, and rate-limited per member.
 - Duplicate recordings in results (same ISRC, e.g. a compilation copy) are collapsed into the most popular version.
 
-### 5.3 Managing the weekly playlist
+### 5.3 Weeks and the weekly playlist
+- Only the admin can start a new week. A new week has a **title**, a short **description** of its meaning, and optional **small images**. Starting it makes it the current week; the previous week becomes history.
+- The admin can edit the current week's title, description and images.
 - A member adds a track to the **current week's** playlist.
-- A member can remove their own picks; the host can remove any pick.
-- Everyone can view the current week's playlist, including who picked each song.
-- Past weeks' playlists are kept for history.
+- A member can remove their own picks; the admin can remove any pick.
+- Everyone can view the current week (title, description, images) and its playlist, including who picked each song.
+- Past weeks, with their details and playlists, are kept for history.
+- Images are small (limited count and file size per week) and resized on upload.
 
 ### 5.4 Playing the jukebox
-- The host opens the jukebox page on the meetup laptop and presses **Start**. The page registers itself as a Spotify playback device.
-- The jukebox only plays picks from the **latest week**.
+- Any logged-in member can open the jukebox page and press **Play**, at any time, while the jukebox switch is `enabled`. The page registers itself as a Spotify playback device on the admin's account.
+- The jukebox only plays picks from the **latest week**, regardless of who presses Play.
 - The app picks a random, not-yet-played song, starts it, and marks it played.
 - Shortly before a song ends, the app picks the next song and queues it, so playback continues without gaps.
-- Host controls: Start, Stop, Skip.
+- Audio plays in the browser of the member who is listening. Spotify allows one active stream per account, so only one member is the **active listener** at a time.
+- Only the active listener can Pause/Stop and Skip. Anyone else must take over first.
+- The admin has an **Enable/Disable** button for the jukebox. On Disable, the active session stops immediately, Play is refused for every member (the backend rejects it, not only the UI), and members see "Jukebox disabled by admin". Play works again only after the admin enables it.
 
 ### 5.5 Now playing
 - Members see the current song, its cover, who picked it, and progress.
 - Members' screens get this from the app, never from Spotify directly.
+- Every page shows who is the active listener, e.g. "🎧 Linh has the aux", with the current song. When nobody is listening it shows "Nobody's on the aux. Hit play and it's yours."
+
+### 5.5.1 Taking over the stream
+- If nobody is listening, Play just starts. No prompt.
+- If another member is listening, pressing Play shows a prompt: "Linh is vibing to the jukebox right now. Steal the aux?" with the buttons **Steal it 😈** and **Nah, let them vibe**.
+- On confirm, the app transfers playback to the new member's browser. The **current song continues at its current position**; it is not restarted or replaced by a new random song.
+- The previous listener cannot refuse. Their page shows "Minh stole the aux. Your music has left the building." with a **Steal it back** button, which uses the same prompt flow.
+- The backend enforces this: a Play request while another member is listening is rejected unless it explicitly confirms a takeover. The prompt is not the only guard.
+- A listener with no heartbeat for about 30 seconds (tab closed, laptop asleep) is treated as idle, so nobody is asked to confirm against a dead session.
+- A second tab of the same member counts as a takeover from the first tab, with the same prompt.
+- If two members confirm at the same time, the last request wins and the other gets the "stole the aux" notice.
+- The admin's Disable switch stops the active listener and blocks Play and takeover for everyone.
 
 ### 5.6 Recovering playback
-While the jukebox is `running`, the app compares what Spotify reports with the song it last started:
+The jukebox account is the admin's Spotify account used by the app. While a listener is active, the app compares what Spotify reports with the song and position it last recorded for that listener:
 
 | Spotify reports | Meaning | Behavior |
 |---|---|---|
-| The song the jukebox started | Normal | Continue |
-| Nothing playing, or jukebox page disconnected | Page closed or reloaded | Wait; when the page reconnects, play a song from the current week |
-| A different song or device | Host's account used elsewhere | Pause the jukebox and show "Playback taken over" on the jukebox page |
+| The recorded song, on the listener's device | Nobody else is using the account | Continue |
+| Nothing playing, or the listener's page disconnected | Page closed or reloaded | Wait; when the page reconnects, resume the recorded song. If the listener never returns, they become idle after the heartbeat timeout (§5.5.1) |
+| A different song or device, after a member takeover the app started (§5.5.1) | Member takeover | Normal: the new listener becomes active, and the old page shows the "stole the aux" notice |
+| A different song or device, with no takeover from the app | Someone else is using the account (an unknown party, not a jukebox member) | Pause the jukebox and show "Someone else took over the Spotify account" on the listener's page. The app does not fight back or resume by itself |
 
-While the jukebox is `stopped`, the app never touches playback, so the host can use their Spotify normally.
+**Taking it back after an outside takeover**
+- The paused listener's page keeps the last recorded song and position and shows a **Take it back** button.
+- Pressing it transfers playback to the listener's browser and resumes the recorded song at the recorded position.
+- Any other member can also press Play, using the normal takeover prompt (§5.5.1).
+- The app records the current song and position regularly while playing, so the resume point survives a takeover.
+
+While nobody is listening or the jukebox is `disabled`, the app never touches playback, so the admin can use their Spotify normally.
 
 ## 6. Spotify integration
 
@@ -88,7 +119,8 @@ While the jukebox is `stopped`, the app never touches playback, so the host can 
 ### 6.2 Authorization
 - The app uses **one token type**: the host's user token, obtained through the Authorization Code flow. It is used for search, playback control, reading player state, and the jukebox page's player.
 - The host connects once from a host-only page. The backend stores the **refresh token**, encrypted, and refreshes the 1-hour access token automatically.
-- The client secret and refresh token never leave the backend. The jukebox page receives only short-lived access tokens, from a host-only endpoint.
+- The client secret and refresh token never leave the backend. The jukebox page receives only short-lived access tokens, from an endpoint open to logged-in members and refused while the jukebox is `disabled`.
+- Because members' browsers receive the admin's access token (needed by the Web Playback SDK), that token carries the playback scopes below. Members are invited and trusted; the token lives for at most 1 hour and is never stored on the client.
 - Scopes: `user-read-playback-state`, `user-modify-playback-state`, `streaming`, `user-read-email`, `user-read-private`.
 - The OAuth `state` parameter is generated and checked at the callback.
 
@@ -113,8 +145,13 @@ While the jukebox is `stopped`, the app never touches playback, so the host can 
 |---|---|---|
 | Search, add a pick, view playlist and now playing | ✓ | ✓ |
 | Remove own pick | ✓ | ✓ |
-| Remove any pick; Start, Stop, Skip | | ✓ |
-| Connect Spotify, open the jukebox player, rotate the room code | | ✓ |
+| Play, pause and skip on the jukebox (only while enabled) | ✓ | ✓ |
+| Remove any pick | | ✓ |
+| Start a new week; edit week title, description and images | | ✓ |
+| Enable or disable the jukebox | | ✓ |
+| Connect Spotify | | ✓ |
+| Create, list and revoke invite links | | ✓ |
+| Register (valid invite link only), log in | ✓ | ✓ |
 
 - Sessions use signed cookies with the member's ID and role.
 - Role checks are enforced on the backend for every request.
@@ -136,11 +173,13 @@ Jukebox page ───────┘ (device id, token)                     ▼
 
 | Table | Key fields |
 |---|---|
-| `members` | id, display_name, role, created_at |
-| `weeks` | id, starts_on, ends_on |
+| `members` | id, username (unique), password_hash, display_name, role, created_at |
+| `invites` | id, token_hash, created_by, created_at, expires_at, used_at, used_by, revoked_at |
+| `weeks` | id, title, description, started_at, started_by (the current week is the one with the latest `started_at`) |
+| `week_images` | id, week_id, image_url, caption, position |
 | `picks` | id, week_id, member_id, track_uri, isrc, title, artists, album, image_url, duration_ms, added_at, played_at |
 | `spotify_connection` | refresh_token (encrypted), authorized_at, expires_at |
-| `jukebox_state` | status (running/stopped), current_track_uri, device_id, updated_at |
+| `jukebox_state` | enabled (admin switch), playback_status (playing/idle), active_member_id, current_track_uri, last_position_ms, device_id, updated_at |
 
 ## 9. Deployment
 
@@ -161,16 +200,24 @@ Jukebox page ───────┘ (device id, token)                     ▼
 
 ## 10. Open questions
 
-1. **Week boundary**: when does a new week start? For example, the day after each meetup, or a fixed weekday.
+1. ~~Week boundary~~ Decided: the admin starts each new week manually.
+1a. **Week images**: where are they stored (e.g. Cloudflare R2 free tier), and what are the limits (count, size)? Or only external image URLs?
+1b. ~~Takeover between members~~ Decided: the new member confirms a prompt, and the old listener cannot refuse (§5.5.1).
+1c. ~~Where audio plays~~ Decided: in the active listener's browser (§5.4).
+1d. **Heartbeat timeout**: is about 30 seconds the right time before an unresponsive listener is treated as idle?
 2. **Random strategy**: uniform over all picks, or pick a random member first so each member gets a fair share?
 3. **End of playlist**: when every pick has played, stop, or reshuffle and replay?
 4. **Pick limits**: maximum picks per member per week? Can the same song be added twice in a week?
 5. **Takeover behavior**: always pause, or let the host choose to take control back?
 6. **Backend hosting and database**: where the Go backend runs, and which database to use.
+7. **Invite expiry**: how long is an invite link valid (e.g. 24 hours, 7 days)?
+8. **Password reset**: no email in v1, so does the host issue a reset link, or set a temporary password?
+9. **Host account**: is the host a normal member row with `role=host`, and how is the first host created (seeded from the admin password)?
+10. **Member removal**: can the host deactivate a member and what happens to their picks?
 
 ## 11. Future ideas
 
 - Personal listening sessions, using each member's own Spotify login (e.g. Spotify's embedded player).
 - Saving each week's playlist into the host's Spotify account.
-- Voting or "play next" requests during the meetup.
+- Voting or "play next" requests during the meetup. Members would vote on which pick plays next, giving them a bit of control over the shared stream. The app already decides the next song, so votes would only change how it is chosen. Votes must close before the lookahead queue point, so the app should queue only one song ahead.
 - An app-only token for search as a fallback when the host connection is down.
