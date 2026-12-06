@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jukebox</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#22140b; --surface:#531e08; --text:#b99b81; --accent:#aa2f13; --muted:#4c4622; --head:#f1e6d8;
+  --sans:'Inter Tight',system-ui,sans-serif; --pix:'Silkscreen',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.4;min-width:1100px;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:disabled{cursor:not-allowed}
+.pix{font-family:var(--pix);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.app{display:grid;grid-template-columns:minmax(440px,5fr) 7fr;height:100vh}
+
+/* ---------- left ---------- */
+.left{padding:40px 56px 40px 64px;display:flex;flex-direction:column;overflow-y:auto;gap:0}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:36px;padding-bottom:12px;border-bottom:1px solid var(--muted)}
+.banner .msg{display:flex;flex-direction:column;gap:2px}
+.banner .msg b{font-weight:500;color:var(--head)}
+.banner .sub{font-size:13px}
+.week-head{margin-top:56px}
+.week-head .pix{display:block;margin-bottom:14px}
+.week-head h1{font-weight:500;color:var(--head);font-size:84px;line-height:.92;letter-spacing:-.045em}
+.week-head p{margin-top:22px;max-width:46ch;font-size:15px}
+.week-imgs{display:flex;gap:8px;margin-top:20px}
+.week-imgs .cv{width:48px;height:48px;border-radius:4px}
+
+.np{margin-top:auto;padding-top:40px}
+.np-panel{background:var(--surface);border-radius:16px;padding:20px;transition:opacity .2s}
+.np-top{display:flex;gap:18px;align-items:center}
+.np-top .cv{width:96px;height:96px;border-radius:8px;flex:none}
+.np-info{min-width:0;flex:1}
+.np-info .t{font-size:22px;font-weight:500;color:var(--head);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-info .a{margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-info .pb{margin-top:10px;display:block}
+.progress{margin-top:20px}
+.bar{height:3px;background:var(--muted);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width 1s linear}
+.times{display:flex;justify-content:space-between;margin-top:8px;font-variant-numeric:tabular-nums;font-size:12px}
+.controls{display:flex;align-items:center;gap:10px;margin-top:20px;min-height:44px}
+.msgrow{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:20px;min-height:44px;animation:fade .25s ease}
+.msgrow p{color:var(--head);font-size:15px}
+.msgrow .btns{display:flex;gap:8px;flex:none}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.pill{height:44px;padding:0 22px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;font-weight:500;border:1px solid var(--text);transition:opacity .2s,background .15s}
+.pill.primary{background:var(--accent);border-color:var(--accent);color:var(--head)}
+.pill.primary:hover:not(:disabled){background:#bf3515}
+.pill.ghost:hover:not(:disabled){background:var(--bg)}
+.pill:disabled{opacity:.35;border-color:var(--muted);background:transparent;color:var(--text)}
+.pill.primary:disabled{background:var(--muted);border-color:var(--muted)}
+.pill.sm{height:32px;padding:0 14px;font-size:13px}
+.pill svg{width:14px;height:14px;fill:currentColor}
+.spacer{flex:1}
+.attr{display:flex;align-items:center;gap:6px;font-size:12px}
+.attr svg{width:16px;height:16px}
+.np-foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+
+/* ---------- right ---------- */
+.right{display:grid;grid-template-columns:1fr 240px;min-width:0;height:100vh;border-left:1px solid var(--muted)}
+.col-songs{display:flex;flex-direction:column;min-width:0;min-height:0;padding:40px 40px 0 48px}
+.col-hist{display:flex;flex-direction:column;min-height:0;padding:40px 40px 0 8px}
+.search{position:relative}
+.search input{width:100%;height:48px;border-radius:999px;background:transparent;border:1px solid var(--muted);padding:0 20px 0 46px;color:var(--head);font:inherit;font-size:15px;outline:none;transition:border-color .15s}
+.search input::placeholder{color:var(--text);opacity:.7}
+.search input:focus{border-color:var(--text)}
+.search svg{position:absolute;left:18px;top:15px;width:18px;height:18px;stroke:var(--text);fill:none;stroke-width:2}
+.hint{margin-top:10px;font-size:12px;min-height:17px}
+.list-head{display:flex;justify-content:space-between;align-items:baseline;margin-top:22px;padding-bottom:10px;border-bottom:1px solid var(--muted)}
+.list-head .ttl{color:var(--head);font-weight:500;font-size:16px;letter-spacing:-.01em}
+.songs{flex:1;overflow-y:auto;min-height:0;padding-bottom:40px;animation:fade .25s ease}
+.row{display:grid;grid-template-columns:44px 1fr 1fr auto;gap:16px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(76,70,34,.5)}
+.row .cv{width:44px;height:44px;border-radius:4px}
+.row .tt{color:var(--head);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .ar{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.row .al{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .by{font-size:12px;margin-top:2px}
+.row.playing .tt::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:middle}
+.row .act{min-width:72px;text-align:right}
+.rm{font-size:12px;text-decoration:underline;text-underline-offset:3px;opacity:.8}
+.rm:hover{color:var(--head)}
+.empty{padding:48px 0;color:var(--text)}
+.empty b{display:block;color:var(--head);font-weight:500;font-size:16px;margin-bottom:4px}
+.search-note{padding:16px 0;font-size:13px}
+
+.hist{overflow-y:auto;flex:1;min-height:0;padding-bottom:40px;margin-top:22px}
+.hist-ttl{padding-bottom:10px;border-bottom:1px solid var(--muted);margin-top:62px}
+.col-hist .hist{margin-top:0}
+.wk{display:block;width:100%;text-align:left;padding:14px 14px;border-radius:8px;position:relative;transition:background .15s}
+.wk:hover{background:var(--surface)}
+.wk.sel{background:var(--surface)}
+.wk.sel::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:2px;background:var(--accent);margin-left:-1px}
+.wk .n{color:var(--head);font-weight:500}
+.wk .d{font-size:12px;margin-top:2px;font-variant-numeric:tabular-nums}
+.wk .ti{font-size:13px;margin-top:2px}
+.wk.cur .n{font-size:15px}
+
+/* ---------- switcher ---------- */
+.sw{position:fixed;left:12px;bottom:10px;z-index:20;display:flex;align-items:center;gap:4px;opacity:.35;transition:opacity .2s;background:var(--bg);border:1px solid var(--muted);border-radius:8px;padding:4px 6px}
+.sw:hover{opacity:1}
+.sw span.pix{font-size:9px;margin-right:4px}
+.sw button{font-size:11px;padding:3px 7px;border-radius:4px}
+.sw button:hover{background:var(--muted)}
+.sw button.on{background:var(--muted);color:var(--head)}
+.sw label{font-size:11px;display:flex;gap:4px;align-items:center;margin-left:6px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="left" id="left"></section>
+  <section class="right">
+    <div class="col-songs">
+      <div class="search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="q" type="text" placeholder="Search Spotify for a song to add" autocomplete="off">
+      </div>
+      <div class="hint pix" id="hint"></div>
+      <div id="listhead"></div>
+      <div class="songs" id="songs"></div>
+    </div>
+    <div class="col-hist">
+      <div class="pix hist-ttl">History</div>
+      <div class="hist" id="hist"></div>
+    </div>
+  </section>
+</div>
+
+<div class="sw" id="sw"></div>
+
+<script>
+/* ---------- mock data ---------- */
+const ME = 'Vu';
+const PAL = ['#531e08','#aa2f13','#4c4622','#b99b81','#7a3a1c','#6b5a34','#f1e6d8','#3a2414'];
+let uid = 100;
+const T = (title, artist, album, dur, by) => ({id: ++uid, title, artist, album, dur, by});
+
+const CATALOG = [
+  T('Redbone','Childish Gambino','"Awaken, My Love!"',327),
+  T('Space Song','Beach House','Depression Cherry',320),
+  T('Dreams','Fleetwood Mac','Rumours',257),
+  T('Let It Happen','Tame Impala','Currents',467),
+  T('Nights','Frank Ocean','Blonde',307),
+  T('Pink + White','Frank Ocean','Blonde',184),
+  T('Electric Feel','MGMT','Oracular Spectacular',229),
+  T('Heat Waves','Glass Animals','Dreamland',238),
+  T('Kids','MGMT','Oracular Spectacular',302),
+  T('Sunday Morning','Maroon 5','Songs About Jane',244),
+  T('Fast Car','Tracy Chapman','Tracy Chapman',296),
+  T('Pyramids','Frank Ocean','channel ORANGE',592),
+  T('Cut to the Feeling','Carly Rae Jepsen','Cut to the Feeling',207),
+  T('Lost in Yesterday','Tame Impala','The Slow Rush',269),
+  T('Nang Tho','Hoang Dung','Nang Tho',275),
+  T('Mong Mo','Mono','22',238),
+];
+
+const WEEKS = [
+  {n:12, title:'Songs for the long drive', date:'Sun 6 Dec, 19:30', cur:true,
+   desc:'Eyes on the road, windows half down. Bring songs that sound better at 100 km/h, preferably with a chorus everyone knows.',
+   songs:[
+    T('Dreams','Fleetwood Mac','Rumours',257,'Linh'),
+    T('Redbone','Childish Gambino','"Awaken, My Love!"',327,'Minh'),
+    T('Electric Feel','MGMT','Oracular Spectacular',229,ME),
+    T('Heat Waves','Glass Animals','Dreamland',238,'Ha'),
+    T('Nights','Frank Ocean','Blonde',307,'Tuan'),
+    T('Fast Car','Tracy Chapman','Tracy Chapman',296,'Linh'),
+    T('Let It Happen','Tame Impala','Currents',467,ME),
+    T('Mong Mo','Mono','22',238,'Minh'),
+    T('Space Song','Beach House','Depression Cherry',320,'Ha'),
+   ]},
+  {n:11, title:'Guilty pleasures', date:'Sun 29 Nov, 19:30', desc:'', songs:[
+    T('Cut to the Feeling','Carly Rae Jepsen','Cut to the Feeling',207,'Tuan'),
+    T('Sunday Morning','Maroon 5','Songs About Jane',244,'Ha'),
+    T('Since U Been Gone','Kelly Clarkson','Breakaway',188,ME),
+    T('Mr. Brightside','The Killers','Hot Fuss',223,'Linh'),
+    T('Toxic','Britney Spears','In the Zone',199,'Minh'),
+   ]},
+  {n:10, title:'Rainy season', date:'Sun 22 Nov, 19:30', desc:'', songs:[
+    T('Riders on the Storm','The Doors','L.A. Woman',434,'Minh'),
+    T('Set Fire to the Rain','Adele','21',242,'Ha'),
+    T('November Rain',"Guns N' Roses",'Use Your Illusion I',537,'Tuan'),
+    T('Rain','Sa Huynh','Rain',251,ME),
+   ]},
+  {n:9, title:'One-hit wonders', date:'Sun 15 Nov, 19:30', desc:'', songs:[
+    T('Take On Me','a-ha','Hunting High and Low',225,'Linh'),
+    T('Video Killed the Radio Star','The Buggles','The Age of Plastic',253,'Tuan'),
+    T('Tainted Love','Soft Cell','Non-Stop Erotic Cabaret',153,'Ha'),
+    T('Blue (Da Ba Dee)','Eiffel 65','Europop',219,ME),
+    T('Come On Eileen','Dexys Midnight Runners','Too-Rye-Ay',255,'Minh'),
+   ]},
+  {n:8, title:'Covers better than the original', date:'Sun 8 Nov, 19:30', desc:'', songs:[
+    T('Hurt','Johnny Cash','American IV',218,'Minh'),
+    T('Hallelujah','Jeff Buckley','Grace',413,'Linh'),
+    T('Mad World','Gary Jules','Trading Snakes',187,'Tuan'),
+   ]},
+  {n:7, title:'First songs you learned on guitar', date:'Sun 1 Nov, 19:30', desc:'', songs:[
+    T('Wonderwall','Oasis',"(What's the Story) Morning Glory?",258,ME),
+    T('Seven Nation Army','The White Stripes','Elephant',232,'Ha'),
+    T('Smoke on the Water','Deep Purple','Machine Head',340,'Tuan'),
+   ]},
+];
+const CUR = WEEKS[0];
+const hue = s => { let h=0; for (const c of String(s)) h=(h*31+c.charCodeAt(0))>>>0; return h; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* flat generated cover art: one colour field, one shape */
+function cover(seed, cls=''){
+  const h = hue(seed), bg = PAL[h%5 < 3 ? [0,2,4,7,5][h%5] : [1,4,5,7,2][h%5]], fg = PAL[[3,6,3,6,3][(h>>3)%5]];
+  const shape = [
+    `<circle cx="20" cy="20" r="11" fill="${fg}"/>`,
+    `<circle cx="20" cy="20" r="12" fill="none" stroke="${fg}" stroke-width="3"/><circle cx="20" cy="20" r="2.5" fill="${fg}"/>`,
+    `<rect x="9" y="9" width="22" height="22" fill="${fg}"/>`,
+    `<path d="M0 28 L40 12 L40 40 L0 40Z" fill="${fg}"/>`,
+    `<rect x="8" y="8" width="5" height="24" fill="${fg}"/><rect x="18" y="14" width="5" height="18" fill="${fg}"/><rect x="28" y="4" width="5" height="28" fill="${fg}"/>`,
+  ][(h>>5)%5];
+  return `<svg class="cv ${cls}" viewBox="0 0 40 40" preserveAspectRatio="xMidYMid slice"><rect width="40" height="40" fill="${bg}"/>${shape}</svg>`;
+}
+const fmt = s => Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+
+const ICON = {
+  play:'<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>',
+  pause:'<svg viewBox="0 0 16 16"><rect x="3" y="2.5" width="3.5" height="11"/><rect x="9.5" y="2.5" width="3.5" height="11"/></svg>',
+  skip:'<svg viewBox="0 0 16 16"><path d="M2.5 2.5v11l8-5.5z"/><rect x="11.5" y="2.5" width="2.5" height="11"/></svg>',
+  spotify:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#b99b81"/><path d="M5.5 9c4-1.2 9-.9 13 1.3M6.3 12.5c3.4-.9 7.2-.6 10.3 1.1M7 15.8c2.7-.7 5.4-.4 7.8.9" stroke="#22140b" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>'
+};
+
+const left=document.getElementById('left'), songs=document.getElementById('songs'), hist=document.getElementById('hist'),
+      listhead=document.getElementById('listhead'), hint=document.getElementById('hint'), sw=document.getElementById('sw'), q=document.getElementById('q');
+
+/* ---------- state ---------- */
+const S = {
+  preset:'idle',
+  admin:false, enabled:true, spotify:true,
+  listener:null,      // null | 'me' | name
+  playing:false,
+  prompt:false,       // takeover prompt open
+  notice:null,        // 'stolen' | 'outside'
+  stolenBy:'Minh',
+  trackId: CUR.songs[1].id, pos:0,
+  selWeek:12,
+  query:'', results:null, searching:false,
+};
+const PRESETS = {
+  idle:        ['Idle',          s=>Object.assign(s,{admin:false,enabled:true,spotify:true,listener:null,playing:false,prompt:false,notice:null,pos:96})],
+  me:          ['I am listening',s=>Object.assign(s,{admin:false,enabled:true,spotify:true,listener:'me',playing:true,prompt:false,notice:null,pos:74})],
+  other:       ['Someone else',  s=>Object.assign(s,{admin:false,enabled:true,spotify:true,listener:'Linh',playing:true,prompt:false,notice:null,pos:131})],
+  takeover:    ['Takeover prompt',s=>Object.assign(s,{admin:false,enabled:true,spotify:true,listener:'Linh',playing:true,prompt:true,notice:null,pos:131})],
+  stolen:      ['Stolen',        s=>Object.assign(s,{admin:false,enabled:true,spotify:true,listener:'Minh',playing:true,prompt:false,notice:'stolen',pos:152})],
+  outside:     ['Outside takeover',s=>Object.assign(s,{admin:false,enabled:true,spotify:true,listener:'me',playing:false,prompt:false,notice:'outside',pos:112})],
+  disabled:    ['Disabled',      s=>Object.assign(s,{enabled:false,spotify:true,listener:null,playing:false,prompt:false,notice:null})],
+  disconnected:['Spotify off',   s=>Object.assign(s,{admin:true,enabled:true,spotify:false,listener:null,playing:false,prompt:false,notice:null})],
+};
+function setPreset(k){ PRESETS[k][1](S); S.preset=k; if(!currentTrack()) S.trackId=CUR.songs[0]?.id; S.pos=Math.min(S.pos,currentTrack()?.dur-1||0); renderAll(); }
+const touched = () => { S.preset=''; };
+
+const currentTrack = () => CUR.songs.find(t=>t.id===S.trackId) || null;
+const isMine = () => S.listener==='me';
+const canPlay = () => S.enabled && S.spotify;
+
+/* ---------- actions ---------- */
+function onPlay(){
+  if(!canPlay()) return;
+  touched();
+  if(S.listener && S.listener!=='me'){ S.prompt=true; return renderLeft(); }
+  if(!currentTrack()) return;
+  S.listener='me'; S.playing=true; S.notice=null; renderLeft(); renderSw(); renderSongs();
+}
+function onPause(){ if(!isMine()) return; touched(); S.playing=!S.playing; renderLeft(); renderSw(); }
+function onSkip(){ if(!isMine()) return; touched(); next(); }
+function next(){
+  const l = CUR.songs; if(!l.length){ S.playing=false; return renderAll(); }
+  const i = l.findIndex(t=>t.id===S.trackId);
+  S.trackId = l[(i+1)%l.length].id; S.pos=0; renderLeft(); renderSongs();
+}
+function steal(){ touched(); S.prompt=false; S.listener='me'; S.playing=true; S.notice=null; renderLeft(); renderSw(); renderSongs(); }
+function nah(){ touched(); S.prompt=false; renderLeft(); renderSw(); }
+function takeBack(){ touched(); S.notice=null; S.playing=true; S.listener='me'; renderLeft(); renderSw(); }
+function toggleEnabled(){ touched(); S.enabled=!S.enabled; if(!S.enabled){S.playing=false;S.listener=null;S.prompt=false;S.notice=null;} renderLeft(); renderSw(); }
+function reconnect(){ touched(); S.spotify=true; renderLeft(); renderSw(); }
+
+function selectWeek(n){ S.selWeek=n; renderHist(); renderListHead(); renderSongs(); renderHint(); }
+function addSong(id){
+  const t = CATALOG.find(x=>x.id===id); if(!t) return;
+  CUR.songs.push({...t, id:++uid, by:ME});
+  if(S.selWeek!==12) selectWeek(12); else { renderListHead(); }
+  renderSongs(); renderLeftNowIfNeeded();
+}
+function removeSong(id){
+  const i = CUR.songs.findIndex(t=>t.id===id); if(i<0) return;
+  const wasNow = CUR.songs[i].id===S.trackId;
+  CUR.songs.splice(i,1);
+  if(wasNow){ const t=CUR.songs[i]||CUR.songs[0]; S.trackId=t?t.id:null; S.pos=0; if(!t) S.playing=false; renderLeft(); }
+  renderListHead(); renderSongs();
+}
+const renderLeftNowIfNeeded = () => { if(!currentTrack() && CUR.songs[0]){ S.trackId=CUR.songs[0].id; S.pos=0; } renderLeft(); };
+
+/* ---------- render: left ---------- */
+function renderLeft(){
+  const t = currentTrack();
+  const name = S.listener==='me' ? 'You' : S.listener;
+  let banner;
+  if(!S.enabled) banner = `<div class="msg"><b>Jukebox disabled by admin</b></div>`;
+  else if(!S.spotify) banner = `<div class="msg"><b>Jukebox is offline</b><span class="sub">Spotify is disconnected.</span></div>`;
+  else if(S.listener) banner = `<div class="msg"><b>🎧 ${S.listener==='me'?'You have':esc(S.listener)+' has'} the aux</b><span class="sub">${t?esc(t.title)+' · '+esc(t.artist):''}${S.listener==='me'&&!S.playing?' · paused':''}</span></div>`;
+  else banner = `<div class="msg"><b>Nobody's on the aux.</b><span class="sub">Hit play and it's yours.</span></div>`;
+  const adminBtn = S.admin && S.spotify ? `<button class="pill sm ghost" onclick="toggleEnabled()">${S.enabled?'Disable jukebox':'Enable jukebox'}</button>` : '';
+
+  /* controls / state message */
+  let ctl;
+  if(!S.spotify){
+    ctl = S.admin
+      ? `<div class="msgrow"><p>Spotify is disconnected. Connection expired 3 Dec 2026.</p><div class="btns"><button class="pill primary" onclick="reconnect()">Reconnect Spotify</button></div></div>`
+      : `<div class="msgrow"><p>Spotify is disconnected. Ask the host to reconnect it.</p></div>`;
+  } else if(S.prompt){
+    ctl = `<div class="msgrow"><p>${esc(S.listener)} is vibing to the jukebox right now. Steal the aux?</p><div class="btns"><button class="pill primary" onclick="steal()">Steal it 😈</button><button class="pill ghost" onclick="nah()">Nah, let them vibe</button></div></div>`;
+  } else if(S.notice==='stolen'){
+    ctl = `<div class="msgrow"><p>${esc(S.stolenBy)} stole the aux. Your music has left the building.</p><div class="btns"><button class="pill primary" onclick="onPlay()">Steal it back</button></div></div>`;
+  } else if(S.notice==='outside'){
+    ctl = `<div class="msgrow"><p>Someone else took over the Spotify account.</p><div class="btns"><button class="pill primary" onclick="takeBack()">Take it back</button></div></div>`;
+  } else {
+    const mine = isMine();
+    const playLabel = mine && S.playing ? ['Pause',ICON.pause] : ['Play',ICON.play];
+    const playAct = mine && S.playing ? 'onPause()' : 'onPlay()';
+    const playDis = mine && S.playing ? false : !canPlay();
+    ctl = `<div class="controls">
+      <button class="pill primary" ${playDis?'disabled':''} onclick="${playAct}">${playLabel[1]}${playLabel[0]}</button>
+      <button class="pill ghost" ${mine?'':'disabled'} onclick="onSkip()">${ICON.skip}Skip</button>
+      <span class="spacer"></span>
+      ${!mine && S.listener && S.enabled ? `<span class="pix">Only ${esc(name)} can pause</span>` : ''}
+    </div>`;
+  }
+  const dim = !S.enabled || !S.spotify;
+
+  left.innerHTML = `
+    <div class="banner">${banner}${adminBtn}</div>
+    <div class="week-head">
+      <span class="pix">Current week</span>
+      <h1>Week ${CUR.n}<br>${esc(CUR.title)}</h1>
+      <p>${esc(CUR.desc)}</p>
+      <div class="week-imgs">${['road','dash','sun'].map(s=>cover(s)).join('')}</div>
+    </div>
+    <div class="np">
+      <div class="np-panel" style="${dim?'opacity:.6':''}">
+        ${t ? `<div class="np-top">${cover(t.title+t.artist)}
+          <div class="np-info">
+            <span class="pix">Now playing</span>
+            <div class="t" style="margin-top:6px">${esc(t.title)}</div>
+            <div class="a">${esc(t.artist)}</div>
+            <span class="pb pix">Picked by ${t.by===ME?'you':esc(t.by)}</span>
+          </div></div>
+          <div class="progress"><div class="bar"><i id="pbar"></i></div>
+          <div class="times"><span id="pcur"></span><span>${fmt(t.dur)}</span></div></div>`
+        : `<div class="empty" style="padding:24px 0"><b>No picks yet</b>Add a song from the search bar to get the week started.</div>`}
+        ${ctl}
+        <div class="np-foot"><span class="attr">${ICON.spotify}<a style="color:inherit" href="#" onclick="return false">Played via Spotify</a></span></div>
+      </div>
+    </div>`;
+  updateProgress(true);
+}
+function updateProgress(noAnim){
+  const t=currentTrack(); const b=document.getElementById('pbar'); if(!t||!b) return;
+  if(noAnim){ b.style.transition='none'; }
+  b.style.width=(S.pos/t.dur*100)+'%';
+  document.getElementById('pcur').textContent=fmt(S.pos);
+  if(noAnim){ b.offsetWidth; b.style.transition=''; }
+}
+setInterval(()=>{
+  const t=currentTrack(); if(!t||!S.playing||!S.listener) return;
+  S.pos++; if(S.pos>=t.dur){ S.pos=0; return next(); }
+  updateProgress();
+},1000);
+
+/* ---------- render: right ---------- */
+const selWeekObj = () => WEEKS.find(w=>w.n===S.selWeek);
+function renderHint(){
+  hint.textContent = S.selWeek!==12 ? `Adds to the current week (Week ${CUR.n})` : '';
+}
+function renderListHead(){
+  if(S.query.trim()){ listhead.innerHTML=''; return; }
+  const w=selWeekObj();
+  listhead.innerHTML = `<div class="list-head"><span class="ttl">${w.cur?'This week':'Week '+w.n+' · '+esc(w.title)}</span><span class="pix">${w.songs.length} songs${w.cur?'':' · read-only'}</span></div>`;
+}
+function songRow(t, w){
+  const canRm = w.cur && (t.by===ME || S.admin);
+  const playing = w.cur && t.id===S.trackId && S.listener;
+  return `<div class="row ${playing?'playing':''}">${cover(t.title+t.artist)}
+    <div style="min-width:0"><div class="tt">${esc(t.title)}</div><div class="ar">${esc(t.artist)}</div></div>
+    <div style="min-width:0"><div class="al">${esc(t.album)}</div><div class="by pix">Picked by ${t.by===ME?'you':esc(t.by)}</div></div>
+    <div class="act">${canRm?`<button class="rm" onclick="removeSong(${t.id})">Remove</button>`:''}</div></div>`;
+}
+function renderSongs(){
+  const q=S.query.trim();
+  if(q){
+    if(S.searching){ songs.innerHTML=`<div class="search-note pix">Searching…</div>`; return; }
+    const r=S.results||[];
+    if(!r.length){ songs.innerHTML=`<div class="empty"><b>No results for "${esc(q)}"</b>Try the song title or the artist.</div>`; return; }
+    songs.innerHTML = `<div class="search-note pix">${r.length} results · adds to Week ${CUR.n}</div>` + r.map(t=>{
+      const added = CUR.songs.some(x=>x.title===t.title && x.artist===t.artist);
+      return `<div class="row">${cover(t.title+t.artist)}
+        <div style="min-width:0"><div class="tt">${esc(t.title)}</div><div class="ar">${esc(t.artist)}</div></div>
+        <div class="al">${esc(t.album)}</div>
+        <div class="act"><button class="pill sm ${added?'ghost':'primary'}" ${added?'disabled':''} onclick="addSong(${t.id})">${added?'Added':'Add'}</button></div></div>`;
+    }).join('');
+    return;
+  }
+  const w=selWeekObj();
+  songs.innerHTML = w.songs.length ? w.songs.map(t=>songRow(t,w)).join('')
+    : `<div class="empty"><b>No picks yet</b>Search above and add the first song.</div>`;
+}
+function renderHist(){
+  hist.innerHTML = WEEKS.map(w=> w.cur
+    ? `<button class="wk cur ${S.selWeek===w.n?'sel':''}" onclick="selectWeek(${w.n})"><div class="n">Current week</div><div class="ti">${esc(w.title)}</div></button>`
+    : `<button class="wk ${S.selWeek===w.n?'sel':''}" onclick="selectWeek(${w.n})"><div class="n">Week ${w.n}</div><div class="d">${w.date}</div><div class="ti">${esc(w.title)}</div></button>`
+  ).join('');
+}
+
+/* debounced search */
+let timer;
+q.addEventListener('input',()=>{
+  clearTimeout(timer);
+  S.query=q.value;
+  if(!S.query.trim()){ S.results=null; S.searching=false; renderListHead(); return renderSongs(); }
+  S.searching=true; renderListHead(); renderSongs();
+  timer=setTimeout(()=>{
+    const s=S.query.trim().toLowerCase();
+    S.results=CATALOG.filter(t=>(t.title+' '+t.artist+' '+t.album).toLowerCase().includes(s)).slice(0,10);
+    S.searching=false; renderSongs();
+  },350);
+});
+
+/* ---------- state switcher ---------- */
+function renderSw(){
+  sw.innerHTML = `<span class="pix">State</span>` +
+    Object.entries(PRESETS).map(([k,v])=>`<button class="${S.preset===k?'on':''}" onclick="setPreset('${k}')">${v[0]}</button>`).join('') +
+    `<label><input type="checkbox" ${S.admin?'checked':''} onchange="S.admin=this.checked;renderAll()"> Admin</label>`;
+}
+function renderAll(){ renderLeft(); renderHist(); renderListHead(); renderSongs(); renderHint(); renderSw(); }
+
+setPreset('idle');
+</script>
+</body>
+</html>
