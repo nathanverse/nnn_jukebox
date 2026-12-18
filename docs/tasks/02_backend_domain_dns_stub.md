@@ -8,16 +8,16 @@ Description: buy the domain, point `api.<domain>` at a DigitalOcean Droplet, and
 ## What to do
 - [x] Buy the domain on Cloudflare Registrar (`nhomnhacnheo.fans`)
 - [x] Create the smallest Droplet (Basic, 1 vCPU, 512 MB RAM, 10 GB disk); SSH access works
-- [ ] Add DNS `A` record `api.<domain>` → Droplet IP, "DNS only" (grey cloud)
-- [ ] Basic server hardening:
-  - [ ] Create `deploy` user, SSH keys only, disable password and root login
-  - [ ] Cloud Firewall: allow only 22, 80, 443
-- [ ] Write a stub server (Go, listening on `localhost:8080`):
-  - [ ] `GET /healthz` → `200 ok`
-  - [ ] `GET /echo?msg=hello` → responds with `hello` (or JSON `{"msg":"hello"}`)
-- [ ] Build the Linux binary, copy it to the Droplet by hand (`scp`), run it with a systemd service `jukebox.service`
-- [ ] Install Caddy; reverse proxy `api.<domain>` → `localhost:8080`
-- [ ] Out of scope: CI/CD, Pages/frontend domain, Spotify redirect URI, secrets, SQLite, release layout, rollback
+- [x] Add DNS `A` record `api.<domain>` → Droplet IP, "DNS only" (grey cloud)
+- [x] Basic server hardening:
+  - [x] Create non-root sudo user (`vu`), SSH keys only, disable password and root login
+  - [x] Firewall: allow only 22, 80, 443 (UFW)
+- [x] Write a stub server (Go, listening on `localhost:8080`):
+  - [x] `GET /healthz` → `200 ok`
+  - [x] `GET /echo?msg=hello` → responds with `hello` (or JSON `{"msg":"hello"}`)
+- [x] Build the Linux binary, copy it to the Droplet by hand (`scp`), run it with a systemd service `jukebox.service`
+- [x] Install Caddy; reverse proxy `api.<domain>` → `localhost:8080`
+- Out of scope: CI/CD, Pages/frontend domain, Spotify redirect URI, secrets, SQLite, release layout, rollback
 
 ## Outcomes
 - `dig +short api.<domain>` returns the Droplet IP
