@@ -6,3 +6,6 @@
 .github/skills/
 
 .DS_Store
+
+# Local-only server setup (never commit)
+backend/deploy/local/
