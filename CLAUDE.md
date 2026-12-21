@@ -1,0 +1,28 @@
+# Jukebox
+
+## Deploying
+
+Web and backend deploys go through the `deploy` skill (`.claude/skills/deploy/`): it starts the GitHub Actions run, watches it and reports. Backend pipeline design: `docs/tasks/04_backend_deploy_pipeline.md`.
+
+The backend deploy stops at a GitHub approval (`prod` environment). Tell the owner when it is waiting (run link, tag, SHA) and ask them to approve in GitHub, web or mobile app. You cannot approve it.
+
+## Never
+
+- Push, create or delete `api-v*` tags. Only the deploy workflow creates them.
+- `ssh` or `scp` to the Droplet, or touch `jukebox-deploy`, systemd or `/etc/jukebox`, unless the owner explicitly asks for that specific action in this session. Even then, show the exact command and wait for their approval before running it. In Claude web and mobile sessions, treat this as never.
+- Decrypt, print or edit `backend/env/secrets/*.enc`, or ask for or store an age private key.
+- Print environment values, `SOPS_AGE_KEY` or `DEPLOY_SSH_KEY`.
+- Approve, re-run or cancel a deploy run to get past its approval.
+
+## Backend environment variables
+
+- Non-secret config: edit `backend/env/production.env`.
+- A secret: one sops file per variable at `backend/env/secrets/NAME.enc`. You can only write one by encrypting to the public keys in `.sops.yaml`; you cannot read any of them:
+
+  ```bash
+  printf 'NAME=%s\n' "$VALUE" | sops -e --input-type dotenv --output-type dotenv /dev/stdin > backend/env/secrets/NAME.enc
+  ```
+
+  The value must come from the owner. Do not echo it back.
+- Add every new variable name to `backend/.env.example`; the deploy refuses a release whose env file lacks one.
+- Env changes go through a PR to `main` and reach the server only with the next deploy, after the owner approves it.

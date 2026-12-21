@@ -1,17 +1,14 @@
----
-name: deploy-web
-description: Deploy the web frontend (/web) to Cloudflare Pages via GitHub Actions: pre-deploy check, stage, then promote to production. Use when the user says "deploy web", "deploy frontend", "stage web", or "promote web".
----
-
-# Deploy web
+# Deploy: web
 
 Workflows (run on GitHub, need `gh` authenticated):
 - `.github/workflows/deploy-web.yml` ("Deploy web (staging)"): input `bump` = patch|minor|major. Tags latest `main` as `vX.Y.Z`, builds, deploys preview to Cloudflare Pages branch `staging`.
-- `.github/workflows/promote-web.yml` ("Promote web (production)"): input `tag`. Builds that tag, deploys to production (`main`).
+- `.github/workflows/promote-web.yml` ("Promote web (production)"): input `tag` (a web tag `vX.Y.Z`; backend `api-v*` tags are refused). Builds that tag, deploys to production (`main`).
 
 Staging deploys the **remote** `main`, not local files. Local-only work is not deployed.
 
-Never skip an approval step. Never run a workflow without explicit user approval for that step.
+Unlike the backend, the web has no approval inside GitHub: never run a workflow without explicit user approval for that step, given in this chat.
+
+Start runs, find the run id, watch in the background and report failures with the common steps in `SKILL.md`.
 
 ## Step 1: pre-deploy check (read-only, no deploy yet)
 
