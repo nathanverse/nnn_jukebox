@@ -1,0 +1,238 @@
+name: Deploy backend
+
+# New release:  run from main with a `bump`; the tag api-vX.Y.Z is created after a successful deploy.
+# Rollback:     run with `tag` set to an existing api-vX.Y.Z; it goes through the same approval.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'SemVer bump applied to the latest api-vX.Y.Z tag (ignored when tag is set)'
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        default: patch
+      tag:
+        description: 'Existing tag to re-deploy, e.g. api-v0.1.0 (leave empty for a new release)'
+        required: false
+        type: string
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.tag.outputs.name }}
+      sha: ${{ steps.tag.outputs.sha }}
+      create: ${{ steps.tag.outputs.create }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          set -euo pipefail
+          git fetch --tags --force
+          if [ -n "$INPUT_TAG" ]; then
+            [[ "$INPUT_TAG" =~ ^api-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag must look like api-v1.2.3"; exit 1; }
+            git rev-parse -q --verify "refs/tags/$INPUT_TAG" >/dev/null || { echo "tag $INPUT_TAG does not exist"; exit 1; }
+            git checkout --detach "refs/tags/$INPUT_TAG"
+            TAG=$INPUT_TAG
+            CREATE=false
+          else
+            [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "New releases must run from main"; exit 1; }
+            LAST=$(git tag -l 'api-v*' | grep -E '^api-v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1 || true)
+            LAST=${LAST:-api-v0.0.0}
+            IFS='.' read -r MAJOR MINOR PATCH <<< "${LAST#api-v}"
+            case "$BUMP" in
+              major) MAJOR=$((MAJOR+1)); MINOR=0; PATCH=0 ;;
+              minor) MINOR=$((MINOR+1)); PATCH=0 ;;
+              *)     PATCH=$((PATCH+1)) ;;
+            esac
+            TAG="api-v$MAJOR.$MINOR.$PATCH"
+            CREATE=true
+          fi
+          SHA=$(git rev-parse HEAD)
+          git fetch origin main
+          git merge-base --is-ancestor "$SHA" origin/main || { echo "$SHA is not on main"; exit 1; }
+          {
+            echo "name=$TAG"
+            echo "sha=$SHA"
+            echo "create=$CREATE"
+          } >> "$GITHUB_OUTPUT"
+          echo "Resolved tag: $TAG at $SHA"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.mod
+
+      - name: Vet and test
+        working-directory: backend
+        run: |
+          go vet ./...
+          go test -race ./...
+
+      - name: Build linux/amd64
+        working-directory: backend
+        env:
+          GOOS: linux
+          GOARCH: amd64
+          CGO_ENABLED: '0'
+          TAG: ${{ steps.tag.outputs.name }}
+        run: |
+          mkdir -p ../dist
+          go build -ldflags "-s -w -X main.version=$TAG" -o "../dist/jukebox-$TAG" ./cmd/stub
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binary
+          path: dist/jukebox-*
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Summary
+        env:
+          TAG: ${{ steps.tag.outputs.name }}
+          SHA: ${{ steps.tag.outputs.sha }}
+        run: |
+          {
+            echo "### Build ready: \`$TAG\`"
+            echo "- commit: \`$SHA\`"
+            echo "- waiting for approval of the \`prod\` environment"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: prod # required reviewer; holds DEPLOY_SSH_KEY and SOPS_AGE_KEY
+    permissions:
+      contents: write # create the tag after a confirmed deploy
+    env:
+      TAG: ${{ needs.build.outputs.tag }}
+      SHA: ${{ needs.build.outputs.sha }}
+      CREATE: ${{ needs.build.outputs.create }}
+      HOST: ${{ vars.DROPLET_HOST }}
+      API_URL: https://api.nhomnhacnheo.fans
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.sha }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: binary
+          path: dist
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+
+      - name: Install sops
+        run: |
+          go install github.com/getsops/sops/v3/cmd/sops@v3.13.3
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Build the env file
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          out="$RUNNER_TEMP/$TAG.env"
+          grep -Ev '^[[:space:]]*(#|$)' backend/env/production.env > "$out"
+          shopt -s nullglob
+          for f in backend/env/secrets/*.enc; do
+            sops -d --input-type dotenv --output-type dotenv "$f" > "$RUNNER_TEMP/secret.part"
+            # mask every value before it can reach a log
+            while IFS= read -r line; do
+              value=${line#*=}
+              [ -n "$value" ] && echo "::add-mask::$value"
+            done < "$RUNNER_TEMP/secret.part"
+            cat "$RUNNER_TEMP/secret.part" >> "$out"
+            rm -f "$RUNNER_TEMP/secret.part"
+          done
+          echo "env file built with $(wc -l < "$out") variables"
+
+      - name: Set up SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOST_KEY: ${{ vars.DROPLET_HOST_KEY }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$HOST_KEY" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host droplet
+            HostName $HOST
+            User deploy
+            IdentityFile ~/.ssh/id_ed25519
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+          EOF
+
+      - name: Ship the release
+        id: ship
+        run: |
+          set -euo pipefail
+          mkdir pkg
+          cp "dist/jukebox-$TAG" pkg/
+          cp "$RUNNER_TEMP/$TAG.env" "pkg/$TAG.env"
+          cp backend/.env.example pkg/.env.example
+          tar -C pkg -cf - "jukebox-$TAG" "$TAG.env" .env.example | ssh droplet deploy "$TAG"
+
+      - name: Public health check
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 10); do
+            if curl -fsS --max-time 5 -o /dev/null "$API_URL/healthz" \
+               && [ "$(curl -fsS --max-time 5 "$API_URL/version")" = "$TAG" ]; then
+              echo "healthy: $TAG"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "public health check failed for $TAG"
+          exit 1
+
+      - name: Confirm release
+        run: ssh droplet confirm "$TAG"
+
+      - name: Create tag
+        if: env.CREATE == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "$TAG" "$SHA"
+          git push origin "refs/tags/$TAG"
+
+      - name: Roll back
+        if: failure() && steps.ship.outcome != 'skipped'
+        run: ssh droplet rollback
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Deploy \`$TAG\`: ${{ job.status }}"
+            echo "- commit: \`$SHA\`"
+          } >> "$GITHUB_STEP_SUMMARY"
