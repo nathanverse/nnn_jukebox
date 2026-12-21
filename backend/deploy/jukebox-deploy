@@ -1,0 +1,175 @@
+#!/usr/bin/env bash
+# jukebox-deploy: server side of the backend deploy. Installed on the Droplet at
+# /usr/local/sbin/jukebox-deploy (root:root, 755) by backend/deploy/local/setup.sh.
+#
+# Runs as root. The `deploy` user reaches it only through sshd ForceCommand + sudo:
+#   ssh deploy@host deploy api-vX.Y.Z < release.tar
+#   ssh deploy@host confirm api-vX.Y.Z
+#   ssh deploy@host rollback
+#
+# Subcommands (anything else is refused):
+#   deploy TAG    install the release from a tar on stdin, switch to it, restart,
+#                 check it locally; roll back by itself if the check fails.
+#                 Never moves `good`.
+#   confirm TAG   mark TAG as the last good release, prune old releases.
+#   rollback      switch back to the last good release.
+#
+# Never print env values: only variable names appear in output.
+set -euo pipefail
+umask 077
+
+ROOT=/opt/jukebox
+RELEASES=$ROOT/releases
+CURRENT=$ROOT/current
+GOOD=$ROOT/good
+ENV_DIR=/etc/jukebox/envs
+ENV_LINK=/etc/jukebox/env
+GOOD_ENV=/etc/jukebox/good-env
+SERVICE=jukebox
+SERVICE_GROUP=jukebox
+LOCAL=http://127.0.0.1:8080
+KEEP=5
+MAX_TAR_BYTES=$((200 * 1024 * 1024))
+TAG_RE='^api-v[0-9]+\.[0-9]+\.[0-9]+$'
+NAME_RE='^[A-Za-z_][A-Za-z0-9_]*$'
+
+log() { echo "jukebox-deploy: $*" >&2; }
+die() { log "$*"; exit 1; }
+usage() { die "usage: deploy TAG | confirm TAG | rollback"; }
+
+check_tag() { [[ "${1:-}" =~ $TAG_RE ]] || die "invalid tag"; }
+
+# Poll the local server. $1 = expected version, or empty to skip the version check.
+healthy() {
+  local want=$1 i
+  for i in $(seq 1 15); do
+    if curl -fsS --max-time 2 -o /dev/null "$LOCAL/healthz" 2>/dev/null; then
+      if [ -z "$want" ] || [ "$(curl -fsS --max-time 2 "$LOCAL/version" 2>/dev/null || true)" = "$want" ]; then
+        return 0
+      fi
+    fi
+    sleep 2
+  done
+  return 1
+}
+
+# Atomically repoint current and env together, then restart. $1 = binary, $2 = env file.
+switch_to() {
+  ln -sfn "$1" "$CURRENT.new" && mv -T "$CURRENT.new" "$CURRENT"
+  ln -sfn "$2" "$ENV_LINK.new" && mv -T "$ENV_LINK.new" "$ENV_LINK"
+  systemctl restart "$SERVICE"
+}
+
+# Switch to the last good release. Version is not checked: the seed release has no /version.
+go_to_good() {
+  [ -L "$GOOD" ] && [ -L "$GOOD_ENV" ] || die "no good release to roll back to"
+  switch_to "$(readlink -f "$GOOD")" "$(readlink -f "$GOOD_ENV")"
+  if healthy ""; then
+    log "rolled back to $(basename "$(readlink -f "$GOOD")")"
+  else
+    die "rolled back, but /healthz still fails"
+  fi
+}
+
+# Every name in .env.example must be set in the env file. Prints names only.
+check_env_names() {
+  local example=$1 envfile=$2 line name missing=0
+  while IFS= read -r line || [ -n "$line" ]; do
+    [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
+    name=${line%%=*}
+    [[ "$name" =~ $NAME_RE ]] || die ".env.example has an invalid line"
+    if ! grep -q "^${name}=" "$envfile"; then
+      log "missing variable: $name"
+      missing=1
+    fi
+  done <"$example"
+  [ "$missing" -eq 0 ] || die "env file is missing variables"
+}
+
+cmd_deploy() {
+  local tag=$1 bin env tmp x
+  check_tag "$tag"
+  bin=jukebox-$tag
+  env=$tag.env
+
+  tmp=$(mktemp -d /var/tmp/jukebox-deploy.XXXXXX)
+  trap 'rm -rf "$tmp"' EXIT
+
+  # Stage the upload as root: size-limited, then checked before anything is extracted.
+  head -c "$((MAX_TAR_BYTES + 1))" >"$tmp/in.tar"
+  [ "$(stat -c %s "$tmp/in.tar")" -le "$MAX_TAR_BYTES" ] || die "upload too large"
+
+  [ "$(tar -tf "$tmp/in.tar" | sort)" = "$(printf '%s\n' .env.example "$bin" "$env" | sort)" ] \
+    || die "tar must contain exactly: $bin, $env, .env.example"
+  if tar -tvf "$tmp/in.tar" | cut -c1 | grep -qv '^-$'; then
+    die "tar must contain regular files only"
+  fi
+
+  x=$tmp/x
+  mkdir "$x"
+  tar -xf "$tmp/in.tar" -C "$x" --no-same-owner --no-same-permissions
+
+  check_env_names "$x/.env.example" "$x/$env"
+
+  install -d -m 750 -o root -g "$SERVICE_GROUP" "$RELEASES"
+  install -d -m 700 -o root -g root "$ENV_DIR"
+  install -m 750 -o root -g "$SERVICE_GROUP" "$x/$bin" "$RELEASES/$bin.tmp"
+  mv -f "$RELEASES/$bin.tmp" "$RELEASES/$bin"
+  install -m 600 -o root -g root "$x/$env" "$ENV_DIR/$env.tmp"
+  mv -f "$ENV_DIR/$env.tmp" "$ENV_DIR/$env"
+
+  switch_to "$RELEASES/$bin" "$ENV_DIR/$env"
+  if healthy "$tag"; then
+    log "$tag is up (not yet confirmed)"
+    return 0
+  fi
+  log "$tag failed the local health check"
+  go_to_good
+  exit 1
+}
+
+prune() {
+  local f good cur
+  good=$(readlink -f "$GOOD")
+  cur=$(readlink -f "$CURRENT")
+  for f in $(ls -1 "$RELEASES" | grep -E '^jukebox-api-v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | head -n "-$KEEP"); do
+    [ "$RELEASES/$f" = "$good" ] && continue
+    [ "$RELEASES/$f" = "$cur" ] && continue
+    rm -f "$RELEASES/$f" "$ENV_DIR/${f#jukebox-}.env"
+  done
+}
+
+cmd_confirm() {
+  local tag=$1 bin env
+  check_tag "$tag"
+  bin=jukebox-$tag
+  env=$tag.env
+  [ "$(readlink -f "$CURRENT")" = "$RELEASES/$bin" ] || die "$tag is not the running release"
+  ln -sfn "$RELEASES/$bin" "$GOOD.new" && mv -T "$GOOD.new" "$GOOD"
+  ln -sfn "$ENV_DIR/$env" "$GOOD_ENV.new" && mv -T "$GOOD_ENV.new" "$GOOD_ENV"
+  prune
+  log "$tag is now the good release"
+}
+
+cmd_rollback() {
+  go_to_good
+}
+
+# sshd ForceCommand hands the client's command over in SSH_ORIGINAL_COMMAND.
+# Split it on whitespace only: nothing is evaluated or expanded.
+if [ $# -eq 0 ] && [ -n "${SSH_ORIGINAL_COMMAND:-}" ]; then
+  read -r -a args <<<"$SSH_ORIGINAL_COMMAND"
+  set -- "${args[@]}"
+fi
+
+[ "$(id -u)" -eq 0 ] || die "must run as root"
+
+exec 9>/run/lock/jukebox-deploy.lock
+flock -n 9 || die "another deploy is running"
+
+case "${1:-}" in
+  deploy)   [ $# -eq 2 ] || usage; cmd_deploy "$2" ;;
+  confirm)  [ $# -eq 2 ] || usage; cmd_confirm "$2" ;;
+  rollback) [ $# -eq 1 ] || usage; cmd_rollback ;;
+  *)        usage ;;
+esac

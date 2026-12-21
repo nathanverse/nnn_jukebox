@@ -8,6 +8,9 @@ import (
 	"os"
 )
 
+// version is set at build time: -ldflags "-X main.version=api-vX.Y.Z".
+var version = "dev"
+
 func main() {
 	addr := os.Getenv("LISTEN_ADDR")
 	if addr == "" {
@@ -20,11 +23,15 @@ func main() {
 		w.Write([]byte("ok"))
 	})
 
+	mux.HandleFunc("GET /version", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(version))
+	})
+
 	mux.HandleFunc("GET /echo", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"msg": r.URL.Query().Get("msg")})
 	})
 
-	log.Printf("listening on %s", addr)
+	log.Printf("starting version=%s listening on %s", version, addr)
 	log.Fatal(http.ListenAndServe(addr, mux))
 }
