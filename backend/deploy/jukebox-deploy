@@ -93,7 +93,8 @@ cmd_deploy() {
   env=$tag.env
 
   tmp=$(mktemp -d /var/tmp/jukebox-deploy.XXXXXX)
-  trap 'rm -rf "$tmp"' EXIT
+  # Expand $tmp now: it is local to this function and gone when the EXIT trap runs.
+  trap "rm -rf '$tmp'" EXIT
 
   # Stage the upload as root: size-limited, then checked before anything is extracted.
   head -c "$((MAX_TAR_BYTES + 1))" >"$tmp/in.tar"
