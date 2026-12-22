@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# jukebox-migrate: server side of the database migration. Installed on the Droplet at
+# /usr/local/sbin/jukebox-migrate (root:root, 755) by backend/deploy/local/setup-migrate.sh.
+#
+# Runs as root. The `migrate` user reaches it only through sshd ForceCommand + sudo:
+#   ssh migrate@host < jukebox-migrate-binary
+#
+# It takes no arguments. The migrator binary (SQL files embedded) comes on stdin.
+# It is run as the owner of the database file, never as root. The app keeps running.
+# Backups are restored by hand only.
+set -euo pipefail
+umask 077
+
+DB=/var/lib/jukebox/jukebox.db
+BACKUP_DIR=/var/backups/jukebox
+SERVICE_GROUP=jukebox
+LOCAL=http://127.0.0.1:8080
+KEEP=5
+MAX_BIN_BYTES=$((100 * 1024 * 1024))
+TIMEOUT=300
+BACKUP_RE='^jukebox-[0-9]{8}T[0-9]{6}Z\.db$'
+
+log() { echo "jukebox-migrate: $*" >&2; }
+die() { log "$*"; exit 1; }
+
+[ $# -eq 0 ] || die "takes no arguments"
+[ "$(id -u)" -eq 0 ] || die "must run as root"
+
+# Same lock as jukebox-deploy: a deploy and a migration never run at once.
+exec 9>/run/lock/jukebox-deploy.lock
+flock -n 9 || die "a deploy or another migration is running"
+
+[ -f "$DB" ] && [ ! -L "$DB" ] || die "database not found at $DB"
+OWNER=$(stat -c %U "$DB")
+[ "$OWNER" != root ] || die "database is owned by root; fix its owner"
+
+tmp=$(mktemp -d /var/tmp/jukebox-migrate.XXXXXX)
+trap 'rm -rf "$tmp"' EXIT
+# The database owner may enter the directory and run the binary, but not change them.
+chgrp "$SERVICE_GROUP" "$tmp"
+chmod 750 "$tmp"
+
+head -c "$((MAX_BIN_BYTES + 1))" >"$tmp/migrate"
+size=$(stat -c %s "$tmp/migrate")
+[ "$size" -gt 0 ] || die "no migrator received"
+[ "$size" -le "$MAX_BIN_BYTES" ] || die "upload too large"
+chgrp "$SERVICE_GROUP" "$tmp/migrate"
+chmod 750 "$tmp/migrate"
+
+backup=$BACKUP_DIR/jukebox-$(date -u +%Y%m%dT%H%M%SZ).db
+# .backup is safe while the app is running.
+runuser -u "$OWNER" -- sqlite3 "$DB" ".timeout 10000" ".backup '$backup'" \
+  || die "backup failed; nothing was changed"
+[ -s "$backup" ] || die "backup is empty; nothing was changed"
+runuser -u "$OWNER" -- chmod 600 "$backup"
+log "backed up to $backup"
+
+status=0
+timeout "$TIMEOUT" runuser -u "$OWNER" -- env -i "$tmp/migrate" "$DB" || status=$?
+
+# Keep the newest backups. The timestamp in the name sorts by age.
+ls -1 "$BACKUP_DIR" | grep -E "$BACKUP_RE" | sort | head -n "-$KEEP" | while IFS= read -r old; do
+  rm -f "$BACKUP_DIR/$old"
+done
+
+healthy=0
+for _ in $(seq 1 10); do
+  if curl -fsS --max-time 2 -o /dev/null "$LOCAL/healthz" 2>/dev/null; then
+    healthy=1
+    break
+  fi
+  sleep 2
+done
+
+[ "$status" -eq 0 ] || die "migration failed (exit $status); backup: $backup"
+[ "$healthy" -eq 1 ] || die "migration applied, but /healthz fails; backup: $backup"
+log "done, /healthz ok"

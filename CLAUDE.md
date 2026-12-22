@@ -6,12 +6,21 @@ Web and backend deploys go through the `deploy` skill (`.claude/skills/deploy/`)
 
 The backend deploy stops at a GitHub approval (`prod` environment). Tell the owner when it is waiting (run link, tag, SHA) and ask them to approve in GitHub, web or mobile app. You cannot approve it.
 
+## Database migrations
+
+Migrations go through the `deploy` skill (`migrate-db.yml`, same `prod` approval). Design: `docs/tasks/05_backend_db_migration_pipeline.md`.
+
+- Files: `backend/db/migrations/00002_add_weeks.sql` (next number), starting with `-- +goose Up`.
+- Forward only. Never edit, rename or delete a file that is on `main`; add a new one.
+- Keep the deployed app working: add first, drop or rename only after no deployed code uses it.
+- Never run SQL or the migrator against production yourself.
+
 ## Never
 
 - Push, create or delete `api-v*` tags. Only the deploy workflow creates them.
-- `ssh` or `scp` to the Droplet, or touch `jukebox-deploy`, systemd or `/etc/jukebox`, unless the owner explicitly asks for that specific action in this session. Even then, show the exact command and wait for their approval before running it. In Claude web and mobile sessions, treat this as never.
+- `ssh` or `scp` to the Droplet, or touch `jukebox-deploy`, `jukebox-migrate`, the database, systemd or `/etc/jukebox`, unless the owner explicitly asks for that specific action in this session. Even then, show the exact command and wait for their approval before running it. In Claude web and mobile sessions, treat this as never.
 - Decrypt, print or edit `backend/env/secrets/*.enc`, or ask for or store an age private key.
-- Print environment values, `SOPS_AGE_KEY` or `DEPLOY_SSH_KEY`.
+- Print environment values, `SOPS_AGE_KEY`, `DEPLOY_SSH_KEY` or `MIGRATE_SSH_KEY`.
 - Approve, re-run or cancel a deploy run to get past its approval.
 
 ## Backend environment variables

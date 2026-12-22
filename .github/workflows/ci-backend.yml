@@ -21,11 +21,27 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # goose keeps version numbers, not checksums: an edit to an applied file is silently ignored.
+      - name: Migrations on the base branch are unchanged
+        working-directory: .
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          changed=$(git diff --name-status --no-renames "origin/$BASE...HEAD" -- backend/db/migrations | grep -v '^A' || true)
+          if [ -n "$changed" ]; then
+            echo "Do not edit, rename or delete an existing migration; add a new one:"
+            echo "$changed"
+            exit 1
+          fi
 
       - uses: actions/setup-go@v5
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.mod
+          cache-dependency-path: backend/go.sum
 
       - name: Format
         run: |
@@ -55,4 +71,6 @@ jobs:
           GOOS: linux
           GOARCH: amd64
           CGO_ENABLED: '0'
-        run: go build -ldflags "-X main.version=ci" -o /dev/null ./cmd/stub
+        run: |
+          go build -ldflags "-X main.version=ci" -o /dev/null ./cmd/stub
+          go build -o /dev/null ./cmd/migrate

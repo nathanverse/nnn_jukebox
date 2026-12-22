@@ -1,0 +1,109 @@
+name: Migrate database
+
+# Applies the migrations in backend/db/migrations on main to the production database.
+# Manual only, no inputs. Nothing reaches the Droplet before the `prod` approval.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: migrate-db
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Require main
+        run: |
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "Migrations run from main only"; exit 1; }
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Test migrations
+        working-directory: backend
+        run: go test -race ./db/...
+
+      - name: Build linux/amd64
+        working-directory: backend
+        env:
+          GOOS: linux
+          GOARCH: amd64
+          CGO_ENABLED: '0'
+        run: go build -trimpath -ldflags "-s -w" -o ../dist/jukebox-migrate ./cmd/migrate
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: migrator
+          path: dist/jukebox-migrate
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Summary
+        run: |
+          {
+            echo "### Migrations to approve"
+            echo "- commit: \`$GITHUB_SHA\`"
+            echo "- all files are listed; only those not yet applied will run"
+            for f in backend/db/migrations/*.sql; do
+              echo
+              echo "#### $(basename "$f")"
+              echo '```sql'
+              cat "$f"
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  migrate:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: prod # required reviewer; holds MIGRATE_SSH_KEY
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: migrator
+          path: dist
+
+      - name: Set up SSH
+        env:
+          MIGRATE_SSH_KEY: ${{ secrets.MIGRATE_SSH_KEY }}
+          HOST_KEY: ${{ vars.DROPLET_HOST_KEY }}
+          HOST: ${{ vars.DROPLET_HOST }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$MIGRATE_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$HOST_KEY" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host droplet
+            HostName $HOST
+            User migrate
+            IdentityFile ~/.ssh/id_ed25519
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+          EOF
+
+      - name: Migrate
+        run: |
+          set -euo pipefail
+          status=0
+          ssh droplet < dist/jukebox-migrate > migrate.log 2>&1 || status=$?
+          cat migrate.log
+          {
+            echo "### Migration output"
+            echo '```'
+            cat migrate.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
