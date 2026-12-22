@@ -1,23 +1,24 @@
 ---
 name: deploy
-description: Deploy the web frontend (Cloudflare Pages) or the Go backend (DigitalOcean Droplet) through GitHub Actions, including backend rollback. Use when the user says "deploy web", "deploy frontend", "stage web", "promote web", "deploy backend", "deploy the api", "deploy the server" or "roll back the backend".
+description: Deploy the web frontend (Cloudflare Pages) or the Go backend (DigitalOcean Droplet) through GitHub Actions, including backend rollback, and run production database migrations. Use when the user says "deploy web", "deploy frontend", "stage web", "promote web", "deploy backend", "deploy the api", "deploy the server" "roll back the backend", "migrate the database" or "run migrations".
 ---
 
 # Deploy
 
-Two targets, one flow. Everything runs in GitHub Actions through `gh`; this skill starts a run, watches it and reports. It never ships anything by itself.
+Three targets, one flow. Everything runs in GitHub Actions through `gh`; this skill starts a run, watches it and reports. It never ships anything by itself.
 
 | Target | Workflows | Details |
 |---|---|---|
 | Web (`/web`, Cloudflare Pages) | `deploy-web.yml` (stage) then `promote-web.yml` (production) | read `web.md` |
 | Backend (`/backend`, Droplet) | `deploy-backend.yml` (one run, approval inside) | read `backend.md` |
+| Database (`/backend/db`, Droplet) | `migrate-db.yml` (one run, approval inside) | read `database.md` |
 
 Read the file for the target the user named. If it is unclear which target, ask.
 
 ## Rules
 
 - A run deploys the **remote** `main` (or an existing tag), never local files. Say so when local work is uncommitted or unpushed.
-- Never skip an approval. Web: the user approves each workflow start in this chat. Backend: the user approves the `prod` deployment in GitHub; you cannot and must not approve it.
+- Never skip an approval. Web: the user approves each workflow start in this chat. Backend and database: the user approves the `prod` deployment in GitHub; you cannot and must not approve it.
 - Never retry, re-run or cancel a failed run on your own. Report and stop.
 - Never print secrets, env values, `SOPS_AGE_KEY` or `DEPLOY_SSH_KEY`.
 - The "Never" section in `CLAUDE.md` always applies.
