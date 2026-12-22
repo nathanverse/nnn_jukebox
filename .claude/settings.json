@@ -2,6 +2,7 @@
   "permissions": {
     "allow": [
       "Bash(gh workflow run deploy-backend.yml:*)",
+      "Bash(gh workflow run migrate-db.yml:*)",
       "Bash(gh run watch:*)",
       "Bash(gh run view:*)",
       "Bash(gh run list:*)",
