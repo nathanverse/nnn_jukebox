@@ -14,10 +14,11 @@ Migrations go through the `deploy` skill (`migrate-db.yml`, same `prod` approval
 - Forward only. Never edit, rename or delete a file that is on `main`; add a new one.
 - Keep the deployed app working: add first, drop or rename only after no deployed code uses it.
 - Never run SQL or the migrator against production yourself.
+- Start the run with `gh workflow run migrate-db.yml --ref main`. Only if that command fails, start it with `gh api -X POST repos/nathanverse/nnn_jukebox/actions/workflows/migrate-db.yml/dispatches -f ref=main`.
 
 ## Git and pull requests
 
-Open PRs with `gh pr create`, not `gh api`. Run git and `gh` commands one per call, not chained.
+Open PRs with `gh pr create` and read them with `gh pr view`, not `gh api`. Run git and `gh` commands one per call, not chained.
 
 ## Never
 
