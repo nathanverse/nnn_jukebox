@@ -11,7 +11,16 @@
       "Bash(git commit:*)",
       "Bash(git push -u origin claude/*)",
       "Bash(git push -u origin feat/*)",
-      "Bash(gh pr create:*)"
+      "Bash(gh pr create:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh pr checks:*)",
+      "Bash(git fetch -q origin main)",
+      "Bash(git fetch origin main)",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git ls-tree:*)",
+      "Bash(cat .claude/skills/*)"
     ],
     "ask": [
       "Bash(gh pr merge:*)",

@@ -17,7 +17,7 @@ Migrations go through the `deploy` skill (`migrate-db.yml`, same `prod` approval
 
 ## Git and pull requests
 
-Open PRs with `gh pr create`, not `gh api`. Run git and `gh` commands one per call, not chained.
+Open PRs with `gh pr create` and read them with `gh pr view`, not `gh api`. Run git and `gh` commands one per call, not chained.
 
 ## Never
 
