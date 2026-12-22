@@ -6,7 +6,12 @@
       "Bash(gh run watch:*)",
       "Bash(gh run view:*)",
       "Bash(gh run list:*)",
-      "Bash(gh run rerun:*)"
+      "Bash(gh run rerun:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push -u origin claude/*)",
+      "Bash(git push -u origin feat/*)",
+      "Bash(gh pr create:*)"
     ],
     "ask": [
       "Bash(gh pr merge:*)",

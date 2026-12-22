@@ -15,6 +15,10 @@ Migrations go through the `deploy` skill (`migrate-db.yml`, same `prod` approval
 - Keep the deployed app working: add first, drop or rename only after no deployed code uses it.
 - Never run SQL or the migrator against production yourself.
 
+## Git and pull requests
+
+Open PRs with `gh pr create`, not `gh api`. Run git and `gh` commands one per call, not chained.
+
 ## Never
 
 - Push, create or delete `api-v*` tags. Only the deploy workflow creates them.
