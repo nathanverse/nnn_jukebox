@@ -36,3 +36,28 @@ Description: a manually dispatched GitHub Actions workflow, `migrate-db.yml`, th
 
 ## Decisions
 - The database is new: `/var/lib/jukebox/jukebox.db`, owned by `jukebox`; the app and the migrator run as that user
+
+## Open for discussion: the rest of the tables
+`00002_create_core_tables.sql` holds the settled tables: `members`, `invites`, `password_resets`, `weeks`, `week_images`, `picks`, `spotify_connection`. To complete the set, `jukebox_state` needs a later migration.
+
+### `jukebox_state` (not created yet)
+Draft columns (spec 8.1): `enabled`, `playback_status`, `active_member_id`, `current_track_uri`, `last_position_ms`, `device_id`, `updated_at`. It must hold at most one row.
+
+- [ ] **Status values:** the draft has `idle` and `playing`. Spec 5.6 also pauses on an outside takeover. Proposal: add `paused` (listener pressed Pause) and `interrupted` (someone outside the app took over), so the page knows which message to show
+- [ ] **Queued song:** proposal: add `next_track_uri`, so that after a backend restart the queued song is not mistaken for an outside takeover
+- [ ] **Heartbeat:** proposal: add `last_heartbeat_at` for the 30-second idle timeout (spec 5.5.1; open question 1d asks whether 30 seconds is right)
+- [ ] **Disabled means idle:** proposal: a CHECK that `playback_status` is `idle` while disabled (spec 5.4)
+- [ ] **First row:** does the migration insert it (and is the jukebox then enabled or disabled), or does the app?
+- [ ] **How the backend learns the player state:** asking Spotify every few seconds (spec 5.6), reports from the listener's browser, or both. This is playback code; the columns are expected to be the same either way
+
+### Already decided
+- The same song at most once per week
+- Several hosts allowed. The owner adds the first one by hand with their own script; hosts promote others
+- No member removal in v1
+- When every pick has played, clear `played_at` and start over
+- `week_images` stores `image_url`
+- Password reset: a host makes a link for one member, and it can reset only that member's password
+
+### Follow-ups outside the schema
+- [ ] Update `docs/spec-v1.md` for the decisions above (8.1 and section 10)
+- [ ] Pick limit per member, random strategy (open question 2), invite and reset link expiry, image count and size limits: app code, no table change expected
