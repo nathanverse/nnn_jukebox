@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/nathanverse/nnn_jukebox/backend/internal/auth"
+	"github.com/nathanverse/nnn_jukebox/backend/internal/spotify"
 )
 
 // Config is what the handlers need.
@@ -21,6 +22,7 @@ type Config struct {
 	AllowedOrigin string // the web app's origin, for CORS
 	Version       string
 	Now           func() time.Time // nil means time.Now
+	Spotify       spotify.Client   // left empty, Spotify is off
 }
 
 type server struct {
@@ -28,6 +30,9 @@ type server struct {
 	tokens  auth.Tokens
 	now     func() time.Time
 	limiter *limiter
+	// searches is per member.
+	searches *limiter
+	spotify  *spotifyLink // nil when not configured
 }
 
 // New returns the handler for every route.
@@ -36,10 +41,12 @@ func New(c Config) http.Handler {
 		c.Now = time.Now
 	}
 	s := &server{
-		db:      c.DB,
-		tokens:  auth.Tokens{Secret: c.JWTSecret, Now: c.Now},
-		now:     c.Now,
-		limiter: newLimiter(30, time.Minute, c.Now),
+		db:       c.DB,
+		tokens:   auth.Tokens{Secret: c.JWTSecret, Now: c.Now},
+		now:      c.Now,
+		limiter:  newLimiter(30, time.Minute, c.Now),
+		searches: newLimiter(60, time.Minute, c.Now),
+		spotify:  newSpotifyLink(c.Spotify, c.JWTSecret),
 	}
 	mux := http.NewServeMux()
 
@@ -64,6 +71,10 @@ func New(c Config) http.Handler {
 	mux.HandleFunc("POST /invites", s.signedIn(s.createInvite))
 	mux.HandleFunc("POST /invites/check", s.limited(s.checkInvite))
 	mux.HandleFunc("POST /auth/register", s.limited(s.register))
+	mux.HandleFunc("GET /spotify", s.signedIn(s.spotifyStatus))
+	mux.HandleFunc("POST /spotify/connect", s.signedIn(s.spotifyConnect))
+	mux.HandleFunc("POST /spotify/callback", s.signedIn(s.spotifyCallback))
+	mux.HandleFunc("GET /search", s.signedIn(s.search))
 
 	return cors(c.AllowedOrigin, mux)
 }

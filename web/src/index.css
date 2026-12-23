@@ -52,6 +52,7 @@ h2 {
 .card,
 form,
 .invite,
+.panel,
 .link {
   display: flex;
   flex-direction: column;
@@ -136,7 +137,8 @@ option {
   cursor: not-allowed;
 }
 
-.invite {
+.invite,
+.panel {
   align-self: stretch;
   border-top: 1px solid var(--dim-olive);
   padding-top: 24px;
@@ -160,6 +162,12 @@ code {
   background: var(--rehearsal-brown);
   color: var(--warm-paper);
   overflow-wrap: anywhere;
+}
+
+small {
+  display: block;
+  font-size: 12px;
+  color: var(--worn-tan);
 }
 
 @media (prefers-reduced-motion: reduce) {

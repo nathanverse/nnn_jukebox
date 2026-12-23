@@ -13,6 +13,7 @@ import (
 
 	"github.com/nathanverse/nnn_jukebox/backend/db"
 	"github.com/nathanverse/nnn_jukebox/backend/internal/api"
+	"github.com/nathanverse/nnn_jukebox/backend/internal/spotify"
 )
 
 // version is set at build time: -ldflags "-X main.version=api-vX.Y.Z".
@@ -42,6 +43,13 @@ func run() error {
 		return errors.New("JWT_SECRET must be set to at least 32 characters")
 	}
 
+	// Optional: without these the server runs and Spotify is off.
+	music := spotify.Client{
+		ID:          os.Getenv("SPOTIFY_CLIENT_ID"),
+		Secret:      os.Getenv("SPOTIFY_CLIENT_SECRET"),
+		RedirectURI: os.Getenv("SPOTIFY_REDIRECT_URI"),
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -55,6 +63,7 @@ func run() error {
 		Addr: addr,
 		Handler: api.New(api.Config{
 			DB: conn, JWTSecret: []byte(secret), AllowedOrigin: origin, Version: version,
+			Spotify: music,
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,

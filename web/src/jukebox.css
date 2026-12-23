@@ -1,0 +1,120 @@
+/* The jukebox page, after public/prototype.html. Desktop only. */
+.page {
+  display: grid;
+  grid-template-columns: minmax(440px, 5fr) minmax(560px, 7fr);
+  height: 100vh;
+  min-width: 1000px;
+  min-height: 640px;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 48px 48px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.stage nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stage nav span {
+  flex: 1;
+}
+
+.stage h1 {
+  margin-top: 48px;
+  font-size: clamp(48px, min(5.4vw, 8.2vh), 92px);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+
+.now {
+  margin-top: auto;
+  padding: 24px;
+  border-radius: 14px;
+  background: var(--rehearsal-brown);
+}
+
+.lead {
+  color: var(--warm-paper);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.songs {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 24px 48px 24px 0;
+  padding-left: 32px;
+  border-left: 1px solid var(--dim-olive);
+}
+
+.songs input {
+  flex: none;
+  width: 100%;
+}
+
+.list-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 24px 0 8px;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.tracks {
+  list-style: none;
+}
+
+.tracks li {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--dim-olive);
+  border-radius: 8px;
+}
+
+.tracks li:hover {
+  background: var(--rehearsal-brown);
+}
+
+.tracks img,
+.cover {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  background: var(--rehearsal-brown);
+}
+
+.tracks div {
+  min-width: 0;
+}
+
+.tracks a {
+  display: block;
+  color: var(--warm-paper);
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.tracks a:hover {
+  text-decoration: underline;
+}
+
+[role='status']:empty {
+  display: none;
+}
