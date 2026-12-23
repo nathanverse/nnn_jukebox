@@ -26,6 +26,8 @@ Open PRs with `gh pr create` and read them with `gh pr view`. Claude cloud sessi
 
 Every development PR also updates `docs/state/app_state.md`: an overview of what is implemented and what should come next.
 
+A PR that ships or changes a feature also updates the public release page, `web/src/Releases.tsx`: Vietnamese, business terms, no promised dates, and its "Cập nhật ngày" date. It is a visible change, so the `frontend-dev` screenshot review applies.
+
 ## Notifying the owner
 
 Start `notify-owner.yml` in either case:
