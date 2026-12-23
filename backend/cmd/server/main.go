@@ -3,7 +3,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"log"
 	"net/http"
@@ -13,6 +12,7 @@ import (
 	"time"
 
 	"github.com/nathanverse/nnn_jukebox/backend/db"
+	"github.com/nathanverse/nnn_jukebox/backend/internal/api"
 )
 
 // version is set at build time: -ldflags "-X main.version=api-vX.Y.Z".
@@ -33,6 +33,14 @@ func run() error {
 	if path == "" {
 		return errors.New("DB_PATH is not set")
 	}
+	origin := os.Getenv("WEB_ORIGIN")
+	if origin == "" {
+		return errors.New("WEB_ORIGIN is not set")
+	}
+	secret := os.Getenv("JWT_SECRET")
+	if len(secret) < 32 {
+		return errors.New("JWT_SECRET must be set to at least 32 characters")
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -44,8 +52,10 @@ func run() error {
 	defer conn.Close()
 
 	srv := &http.Server{
-		Addr:              addr,
-		Handler:           routes(conn),
+		Addr: addr,
+		Handler: api.New(api.Config{
+			DB: conn, JWTSecret: []byte(secret), AllowedOrigin: origin, Version: version,
+		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -63,26 +73,4 @@ func run() error {
 	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	return srv.Shutdown(shutdown)
-}
-
-func routes(conn *sql.DB) http.Handler {
-	mux := http.NewServeMux()
-
-	// The deploy and migration scripts rely on this: it must fail without a
-	// usable database.
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		var id int
-		if err := conn.QueryRowContext(r.Context(), "SELECT id FROM jukebox_state").Scan(&id); err != nil {
-			log.Printf("healthz: %v", err)
-			http.Error(w, "database unavailable", http.StatusServiceUnavailable)
-			return
-		}
-		w.Write([]byte("ok"))
-	})
-
-	mux.HandleFunc("GET /version", func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte(version))
-	})
-
-	return mux
 }

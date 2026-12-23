@@ -2,8 +2,6 @@ package main
 
 import (
 	"context"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
@@ -22,32 +20,6 @@ func migrated(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return path
-}
-
-func get(h http.Handler, path string) (int, string) {
-	w := httptest.NewRecorder()
-	h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
-	return w.Code, w.Body.String()
-}
-
-func TestHealthAndVersion(t *testing.T) {
-	conn, err := db.Open(context.Background(), migrated(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	h := routes(conn)
-
-	if code, body := get(h, "/healthz"); code != 200 || body != "ok" {
-		t.Errorf("healthz = %d %q", code, body)
-	}
-	if code, body := get(h, "/version"); code != 200 || body != version {
-		t.Errorf("version = %d %q", code, body)
-	}
-
-	conn.Close()
-	if code, _ := get(h, "/healthz"); code != http.StatusServiceUnavailable {
-		t.Errorf("healthz without a database = %d, want 503", code)
-	}
 }
 
 func TestOpenRefusesUnusableDatabase(t *testing.T) {
