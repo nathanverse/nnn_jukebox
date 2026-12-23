@@ -4,13 +4,13 @@ As of 2026-12-23. This is a snapshot; the code and `docs/spec-v1.md` win if they
 
 ## Summary
 
-Members can register, log in and search Spotify on the live site. Weeks and picks are built and the backend for them is live; their web pages are merged but not yet deployed. Playback is not built.
+Members can register, log in, search Spotify and add songs to the current week on the live site. Playback is not built.
 
 ## Live
 
 | Part | Version | Where |
 |---|---|---|
-| Web | `v0.1.2` (no weeks or picks yet) | https://nhomnhacnheo.fans (Cloudflare Pages) |
+| Web | `v0.1.3` | https://nhomnhacnheo.fans (Cloudflare Pages) |
 | Backend | `api-v0.1.5` | https://api.nhomnhacnheo.fans (DigitalOcean Droplet, Go behind Caddy) |
 | Database | migration 3 | SQLite, `/var/lib/jukebox/jukebox.db` |
 
@@ -19,6 +19,7 @@ Members can register, log in and search Spotify on the live site. Weeks and pick
 - Login and logout. Sessions use JWTs: access token 15 minutes, refresh token 30 days.
 - Host-only invite links, single use (5 minutes by default, up to 7 days), and registration through them. The first host was added by hand.
 - Spotify connection (host only, lasts 6 months) and song search. The owner confirmed search works on the live site.
+- The owner confirmed weeks and adding songs work on the live site.
 - Weeks: the host starts and edits them; past weeks are read-only.
 - Picks: members add songs from search and remove their own; a host removes any. A song appears once per week.
 - Web pages: `/` (jukebox layout: week, songs, history; the player is a placeholder), `/host` (week, Spotify, invites), `/register#<token>`, `/spotify/callback`. The design mock-up is at `/prototype.html`.
@@ -35,10 +36,9 @@ Members can register, log in and search Spotify on the live site. Weeks and pick
 
 ## Next
 
-1. Deploy the web app with weeks and picks, and try them on the live site.
-2. Playback: the Web Playback SDK on the jukebox page, random order, played marks, Play, Pause and Skip (spec 5.4).
-3. One active listener: takeover, heartbeat, now playing, outside takeover (spec 5.5 and 5.6).
-4. The host's enable/disable switch.
+1. Playback: the Web Playback SDK on the jukebox page, random order, played marks, Play, Pause and Skip (spec 5.4).
+2. One active listener: takeover, heartbeat, now playing, outside takeover (spec 5.5 and 5.6).
+3. The host's enable/disable switch.
 
 Later: week images (storage and limits undecided, open question 1a), password reset, promoting a member to host.
 
