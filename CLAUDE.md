@@ -20,6 +20,16 @@ Migrations go through the `deploy` skill (`migrate-db.yml`, same `prod` approval
 
 Open PRs with `gh pr create` and read them with `gh pr view`, not `gh api`. Run git and `gh` commands one per call, not chained.
 
+## Notifying the owner
+
+When you are blocked on a confirmation and the owner may be away, start `notify-owner.yml`:
+
+```bash
+gh workflow run notify-owner.yml --ref main -f message="<what you need>" -f link="<PR, run or session URL>"
+```
+
+The repository is public, so put no secrets or private details in either field. Then ask the same question in the session. Only an answer in the session counts: a comment on the issue is not approval.
+
 ## Never
 
 - Push, create or delete `api-v*` tags. Only the deploy workflow creates them.
