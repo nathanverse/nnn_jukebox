@@ -22,7 +22,11 @@ Open PRs with `gh pr create` and read them with `gh pr view`. Claude cloud sessi
 
 ## Notifying the owner
 
-When you are blocked on a confirmation and the owner may be away, start `notify-owner.yml`:
+Start `notify-owner.yml` in either case:
+
+- a deploy or migration needs the owner's approval: always;
+- you need the owner's confirmation and they seem to be away. Treat them as away when a background task, scheduled task or GitHub event woke you rather than their message, or when you are asking after a long stretch of work they have not replied during.
+
 
 ```bash
 gh workflow run notify-owner.yml --ref main -f message="<what you need>" -f link="<PR, run or session URL>"

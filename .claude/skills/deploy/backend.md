@@ -50,7 +50,7 @@ done
 ```
 
 - **ENDED**: the run finished without reaching approval. Follow "On failure" (common steps) and stop.
-- **WAITING**: get the details and tell the owner:
+- **WAITING**: notify the owner (common steps), then get the details and tell them:
 
   ```bash
   gh run view "$RUN" --json url --jq .url
