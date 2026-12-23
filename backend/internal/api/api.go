@@ -33,6 +33,7 @@ type server struct {
 	// searches is per member.
 	searches *limiter
 	spotify  *spotifyLink // nil when not configured
+	found    foundTracks
 }
 
 // New returns the handler for every route.
@@ -75,6 +76,12 @@ func New(c Config) http.Handler {
 	mux.HandleFunc("POST /spotify/connect", s.signedIn(s.spotifyConnect))
 	mux.HandleFunc("POST /spotify/callback", s.signedIn(s.spotifyCallback))
 	mux.HandleFunc("GET /search", s.signedIn(s.search))
+	mux.HandleFunc("GET /weeks", s.signedIn(s.listWeeks))
+	mux.HandleFunc("POST /weeks", s.signedIn(s.startWeek))
+	mux.HandleFunc("POST /weeks/current", s.signedIn(s.editWeek))
+	mux.HandleFunc("GET /weeks/{id}", s.signedIn(s.getWeek))
+	mux.HandleFunc("POST /picks", s.signedIn(s.addPick))
+	mux.HandleFunc("POST /picks/{id}/remove", s.signedIn(s.removePick))
 
 	return cors(c.AllowedOrigin, mux)
 }

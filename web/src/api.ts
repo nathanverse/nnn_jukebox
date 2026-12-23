@@ -32,6 +32,11 @@ const MESSAGES: Record<string, string> = {
   spotify_busy: 'Spotify is busy. Wait a moment, then try again.',
   spotify_failed: 'Spotify did not answer. Try again.',
   spotify_state: 'That connection attempt ran out. Start again.',
+  invalid_week: 'Title: 1 to 80 characters. Description: up to 500.',
+  no_week: 'There is no week yet.',
+  already_added: 'That song is already in this week.',
+  search_again: 'Search for the song again, then add it.',
+  not_found: 'That is no longer there.',
 }
 
 export class ApiError extends Error {
@@ -147,3 +152,23 @@ export type Track = {
 
 export const searchTracks = (query: string) =>
   authed<{ tracks: Track[] }>(`/search?q=${encodeURIComponent(query)}`)
+
+export type WeekSummary = { id: number; number: number; title: string; description: string; startedAt: string }
+
+export type Pick = Track & { id: number; pickedBy: string; mine: boolean }
+
+export type Week = WeekSummary & { picks: Pick[] }
+
+export const listWeeks = () => authed<{ weeks: WeekSummary[] }>('/weeks')
+
+export const getWeek = (id: number) => authed<Week>(`/weeks/${id}`)
+
+export const startWeek = (title: string, description: string) =>
+  authed<{ id: number }>('/weeks', { title, description })
+
+export const editWeek = (title: string, description: string) =>
+  authed<void>('/weeks/current', { title, description })
+
+export const addPick = (uri: string) => authed<void>('/picks', { uri })
+
+export const removePick = (id: number) => authed<void>(`/picks/${id}/remove`, {})
