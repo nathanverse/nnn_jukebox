@@ -200,6 +200,53 @@ func (s *server) editWeek(w http.ResponseWriter, r *http.Request, m member) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// deleteWeek removes any week and its songs for good. Deleting the current week
+// makes the one before it current again.
+func (s *server) deleteWeek(w http.ResponseWriter, r *http.Request, m member) {
+	if m.Role != "host" {
+		fail(w, http.StatusForbidden, "hosts_only")
+		return
+	}
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		fail(w, http.StatusNotFound, "not_found")
+		return
+	}
+	ctx := r.Context()
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		internal(w, err)
+		return
+	}
+	defer tx.Rollback()
+	for _, query := range []string{
+		"DELETE FROM picks WHERE week_id = ?",
+		"DELETE FROM week_images WHERE week_id = ?",
+	} {
+		if _, err := tx.ExecContext(ctx, query, id); err != nil {
+			internal(w, err)
+			return
+		}
+	}
+	res, err := tx.ExecContext(ctx, "DELETE FROM weeks WHERE id = ?", id)
+	if err != nil {
+		internal(w, err)
+		return
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		internal(w, err)
+		return
+	} else if n == 0 {
+		fail(w, http.StatusNotFound, "not_found")
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		internal(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (s *server) addPick(w http.ResponseWriter, r *http.Request, m member) {
 	var in struct{ URI string }
 	if !read(w, r, &in) {

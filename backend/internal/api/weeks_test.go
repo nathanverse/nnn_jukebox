@@ -53,3 +53,54 @@ func TestWeeksAndPicks(t *testing.T) {
 	}
 	a.want(a.call("GET", "/weeks/99", member, ""), 404, "not_found")
 }
+
+func TestDeleteWeek(t *testing.T) {
+	a, _ := withSpotify(t)
+	host := a.hostToken()
+	a.connect(host)
+	member := a.want(a.register(a.invite("{}"), "linh"), 201, "").body["accessToken"].(string)
+	a.want(a.call("GET", "/search?q=song", member, ""), 200, "")
+	for _, title := range []string{"Rain", "Covers", "Loud"} {
+		a.want(a.call("POST", "/weeks", host, `{"title":"`+title+`"}`), 201, "")
+		a.want(a.call("POST", "/picks", member, `{"uri":"spotify:track:original"}`), 204, "")
+		a.now = a.now.Add(time.Minute)
+	}
+	remove := func(token, week string) result {
+		return a.call("POST", "/weeks/"+week+"/delete", token, "{}")
+	}
+	titles := func() string {
+		out := ""
+		for _, w := range a.want(a.call("GET", "/weeks", member, ""), 200, "").body["weeks"].([]any) {
+			out += w.(map[string]any)["title"].(string) + " "
+		}
+		return out
+	}
+
+	a.want(remove(member, "2"), 403, "hosts_only")
+	a.want(remove(host, "99"), 404, "not_found")
+	a.want(remove(host, "x"), 404, "not_found")
+	if got := titles(); got != "Loud Covers Rain " {
+		t.Fatalf("refused deletes must change nothing: %q", got)
+	}
+
+	// A past week goes with its songs; the others keep theirs.
+	a.want(remove(host, "2"), 204, "")
+	a.want(a.call("GET", "/weeks/2", member, ""), 404, "not_found")
+	a.want(remove(host, "2"), 404, "not_found")
+	if got := titles(); got != "Loud Rain " {
+		t.Fatalf("weeks: %q", got)
+	}
+
+	// Without the current week, the one before it is current and can be edited.
+	a.want(remove(host, "3"), 204, "")
+	a.want(a.call("POST", "/weeks/current", host, `{"title":"Rain again"}`), 204, "")
+	week := a.want(a.call("GET", "/weeks/1", member, ""), 200, "").body
+	if week["title"] != "Rain again" || len(week["picks"].([]any)) != 1 {
+		t.Fatalf("week: %v", week)
+	}
+
+	a.want(remove(host, "1"), 204, "")
+	if got := titles(); got != "" {
+		t.Fatalf("weeks: %q", got)
+	}
+}
