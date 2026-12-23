@@ -72,5 +72,5 @@ jobs:
           GOARCH: amd64
           CGO_ENABLED: '0'
         run: |
-          go build -ldflags "-X main.version=ci" -o /dev/null ./cmd/stub
+          go build -ldflags "-X main.version=ci" -o /dev/null ./cmd/server
           go build -o /dev/null ./cmd/migrate

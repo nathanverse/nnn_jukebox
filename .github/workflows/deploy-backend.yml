@@ -96,7 +96,10 @@ jobs:
           TAG: ${{ steps.tag.outputs.name }}
         run: |
           mkdir -p ../dist
-          go build -ldflags "-s -w -X main.version=$TAG" -o "../dist/jukebox-$TAG" ./cmd/stub
+          # Tags up to the first real server only have the stub; keep them deployable.
+          pkg=./cmd/server
+          [ -d "$pkg" ] || pkg=./cmd/stub
+          go build -ldflags "-s -w -X main.version=$TAG" -o "../dist/jukebox-$TAG" "$pkg"
 
       - uses: actions/upload-artifact@v4
         with:
