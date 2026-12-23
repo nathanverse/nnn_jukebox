@@ -37,6 +37,19 @@ func migrated(t *testing.T) *sql.DB {
 	return conn
 }
 
+func TestJukeboxStartsEnabledAndIdle(t *testing.T) {
+	var rows, enabled int
+	var status string
+	err := migrated(t).QueryRow(`SELECT count(*), max(enabled), max(playback_status) FROM jukebox_state`).
+		Scan(&rows, &enabled, &status)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rows != 1 || enabled != 1 || status != "idle" {
+		t.Fatalf("got %d rows, enabled %d, status %q", rows, enabled, status)
+	}
+}
+
 func TestConstraints(t *testing.T) {
 	const (
 		hashA = `'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'`
@@ -47,6 +60,7 @@ func TestConstraints(t *testing.T) {
 		reset   = `INSERT INTO password_resets (member_id, token_hash, created_by, expires_at) VALUES (1, ` + hashA + `, 1, ` + later + `)`
 		spotify = `INSERT INTO spotify_connection (refresh_token_encrypted, authorized_at, expires_at)
 			VALUES (x'01', '2026-01-01T00:00:00.000Z', ` + later + `)`
+		playing = `UPDATE jukebox_state SET playback_status = 'playing', active_member_id = 1`
 	)
 	member := func(username, hash, role string) string {
 		return `INSERT INTO members (username, password_hash, display_name, role)
@@ -85,6 +99,20 @@ func TestConstraints(t *testing.T) {
 		{"one Spotify connection", []string{spotify}, ""},
 		{"second Spotify connection", []string{spotify, spotify}, "CHECK"},
 		{"refresh token as text", []string{strings.Replace(spotify, "x'01'", "'token'", 1)}, "cannot store TEXT"},
+		{"second jukebox row", []string{`INSERT INTO jukebox_state (id) VALUES (2)`}, "CHECK"},
+		{"playing", []string{playing}, ""},
+		{"paused", []string{playing,
+			`UPDATE jukebox_state SET playback_status = 'paused', paused_at = ` + later}, ""},
+		{"interrupted", []string{playing,
+			`UPDATE jukebox_state SET playback_status = 'interrupted', active_member_id = NULL`}, ""},
+		{"unknown status", []string{`UPDATE jukebox_state SET playback_status = 'stopped'`}, "CHECK"},
+		{"playing without a member", []string{`UPDATE jukebox_state SET playback_status = 'playing'`}, "CHECK"},
+		{"interrupted keeps a member", []string{playing,
+			`UPDATE jukebox_state SET playback_status = 'interrupted'`}, "CHECK"},
+		{"paused without a time", []string{playing,
+			`UPDATE jukebox_state SET playback_status = 'paused'`}, "CHECK"},
+		{"disable while idle", []string{`UPDATE jukebox_state SET enabled = 0`}, ""},
+		{"disable while playing", []string{playing, `UPDATE jukebox_state SET enabled = 0`}, "CHECK"},
 	}
 
 	for _, tt := range tests {
