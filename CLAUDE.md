@@ -24,6 +24,8 @@ Any change to what `web/` shows goes through the `frontend-dev` skill (`.claude/
 
 Open PRs with `gh pr create` and read them with `gh pr view`. Claude cloud sessions block GraphQL, so there use `gh api repos/nathanverse/nnn_jukebox/pulls`. Merging pull requests and approving deployments are the owner's alone. Run git and `gh` commands one per call, not chained.
 
+Every development PR also updates `docs/state/app_state.md`: an overview of what is implemented and what should come next.
+
 ## Notifying the owner
 
 Start `notify-owner.yml` in either case:

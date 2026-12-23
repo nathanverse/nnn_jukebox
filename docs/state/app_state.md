@@ -4,26 +4,24 @@ As of 2026-12-23. This is a snapshot; the code and `docs/spec-v1.md` win if they
 
 ## Summary
 
-Members can be invited, register, and log in on the live site. The jukebox itself (songs, weeks, Spotify playback) is not built.
+Members can register, log in and search Spotify on the live site. Weeks and picks are built and the backend for them is live; their web pages are merged but not yet deployed. Playback is not built.
 
 ## Live
 
 | Part | Version | Where |
 |---|---|---|
-| Web | `v0.1.1` | https://nhomnhacnheo.fans (Cloudflare Pages) |
-| Backend | `api-v0.1.3` | https://api.nhomnhacnheo.fans (DigitalOcean Droplet, Go behind Caddy) |
+| Web | `v0.1.2` (no weeks or picks yet) | https://nhomnhacnheo.fans (Cloudflare Pages) |
+| Backend | `api-v0.1.5` | https://api.nhomnhacnheo.fans (DigitalOcean Droplet, Go behind Caddy) |
 | Database | migration 3 | SQLite, `/var/lib/jukebox/jukebox.db` |
 
-## What works
-
-The owner confirmed on the live site that host login and invites work.
+## Implemented
 
 - Login and logout. Sessions use JWTs: access token 15 minutes, refresh token 30 days.
-- Host-only invite links, single use, expiring after 5 minutes by default (1 minute to 7 days).
-- Registration through an invite link.
-- The first host was added to the database by hand. The server creates none.
-
-The jukebox design mock-up that used to be the front page is at `/prototype.html`.
+- Host-only invite links, single use (5 minutes by default, up to 7 days), and registration through them. The first host was added by hand.
+- Spotify connection (host only, lasts 6 months) and song search. The owner confirmed search works on the live site.
+- Weeks: the host starts and edits them; past weeks are read-only.
+- Picks: members add songs from search and remove their own; a host removes any. A song appears once per week.
+- Web pages: `/` (jukebox layout: week, songs, history; the player is a placeholder), `/host` (week, Spotify, invites), `/register#<token>`, `/spotify/callback`. The design mock-up is at `/prototype.html`.
 
 ## API
 
@@ -31,27 +29,20 @@ The jukebox design mock-up that used to be the front page is at `/prototype.html
 |---|---|
 | `GET /healthz`, `GET /version` | anyone |
 | `POST /auth/login`, `POST /auth/refresh` | anyone |
-| `GET /auth/me` | signed in |
-| `POST /invites` | host |
 | `POST /invites/check`, `POST /auth/register` | holder of an invite link |
+| `GET /auth/me`, `GET /search`, `GET /weeks`, `GET /weeks/{id}`, `POST /picks`, `POST /picks/{id}/remove` | signed in |
+| `POST /invites`, `POST /weeks`, `POST /weeks/current`, `GET /spotify`, `POST /spotify/connect`, `POST /spotify/callback` | host |
 
-Login, register and invite check share a limit of 30 requests per minute per client.
+## Next
 
-## Web pages
+1. Deploy the web app with weeks and picks, and try them on the live site.
+2. Playback: the Web Playback SDK on the jukebox page, random order, played marks, Play, Pause and Skip (spec 5.4).
+3. One active listener: takeover, heartbeat, now playing, outside takeover (spec 5.5 and 5.6).
+4. The host's enable/disable switch.
 
-`/` (login, or home when signed in; hosts get the invite control) and `/register#<token>`.
+Later: week images (storage and limits undecided, open question 1a), password reset, promoting a member to host.
 
-## Database
-
-The tables for weeks, picks, password resets, the Spotify connection and jukebox state exist. No feature uses them yet, apart from the health check, which reads `jukebox_state`.
-
-## Not built
-
-- Spotify connection and song search
-- Weeks and the weekly playlist
-- Jukebox playback, takeover, now playing and the on/off switch
-- Password reset, promoting a member to host
-- Removing members and revoking or listing invites (not planned for v1)
+Still to decide: heartbeat timeout (1d), random strategy (2), picks per member (4), reset link expiry (7).
 
 ## Delivery
 
@@ -59,19 +50,19 @@ GitHub Actions, described in `.claude/skills/deploy/`.
 
 | Target | How it ships | Approval |
 |---|---|---|
-| Web | `deploy-web.yml` (staging), then `promote-web.yml` | owner, in chat |
+| Web | `deploy-web.yml` (staging), then `promote-web.yml` | owner, in chat and in the GitHub `prod` environment |
 | Backend | `deploy-backend.yml` | owner, GitHub `prod` environment |
 | Database | `migrate-db.yml`, backs the database up first | owner, GitHub `prod` environment |
 
-`notify-owner.yml` tells the owner when something is waiting for them. CI runs on pull requests (`ci-backend.yml`, `ci-web.yml`).
+`notify-owner.yml` tells the owner when something is waiting for them. CI runs on pull requests (`ci-backend.yml`, `ci-web.yml`). Frontend work follows `.claude/skills/frontend-dev/`: the owner reviews screenshots first.
 
-Secrets are sops-encrypted in `backend/env/secrets/` (today only `JWT_SECRET`). Other settings are in `backend/env/production.env`.
+Secrets are sops-encrypted in `backend/env/secrets/` (`JWT_SECRET`, `SPOTIFY_CLIENT_SECRET`). Other settings are in `backend/env/production.env`.
 
 ## Known gaps
 
 - Login cannot be tried on the staging preview: the backend accepts only `https://nhomnhacnheo.fans`. Spec 9.2 says preview URLs are allowed too.
-- Spec 9.1 describes a GitHub approval for web production; the workflows have none.
 - Signed-in sessions cannot be revoked. This was accepted for now.
 - Database backups are taken only before a migration, as far as this repository shows.
 - `npm audit` reports high-severity issues in `ws`, pulled in by `wrangler` (the deploy tool).
-- Checkboxes in tasks 06 and 07 are mostly unticked although the work has shipped.
+- Checkboxes in the task files are mostly unticked although the work has shipped.
+- The `CLAUDE.md` command for writing a sops secret needs `--filename-override`.
