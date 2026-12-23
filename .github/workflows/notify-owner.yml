@@ -1,0 +1,58 @@
+name: Notify owner
+
+# Lets an agent session reach the owner through GitHub notifications.
+# The comment is posted by github-actions[bot], because GitHub does not notify
+# people about their own comments. The repository is public: no secrets.
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: What you need from the owner (public, no secrets)
+        required: true
+        type: string
+      link:
+        description: Pull request, run or session URL
+        required: false
+        type: string
+
+permissions:
+  issues: write
+
+concurrency:
+  group: notify-owner
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comment on the notification issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          # Inputs go through env, never into the script text.
+          MESSAGE: ${{ inputs.message }}
+          LINK: ${{ inputs.link }}
+          TITLE: Needs your confirmation
+        run: |
+          set -euo pipefail
+
+          # Only reuse an issue the bot opened, not a look-alike from someone else.
+          number=$(gh issue list --state open --author 'app/github-actions' --limit 100 \
+            --json number,title --jq '[.[] | select(.title == env.TITLE)][0].number // empty')
+
+          if [ -z "$number" ]; then
+            url=$(gh issue create --title "$TITLE" \
+              --body 'Agent sessions post here when they need the owner. Answer in the session, not here.')
+            number=${url##*/}
+          fi
+
+          # Drop "@" so the message cannot mention anyone else.
+          body="@$OWNER ${MESSAGE//@/}"
+          if [ -n "$LINK" ]; then
+            body="$body"$'\n\n'"${LINK//@/}"
+          fi
+
+          gh issue comment "$number" --body "$body"
