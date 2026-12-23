@@ -1,12 +1,10 @@
 package api
 
 import (
-	"context"
 	"database/sql"
 	"errors"
 	"net/http"
 	"regexp"
-	"strings"
 	"unicode/utf8"
 
 	"github.com/nathanverse/nnn_jukebox/backend/internal/auth"
@@ -104,28 +102,4 @@ func (s *server) refresh(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) me(w http.ResponseWriter, _ *http.Request, m member) {
 	reply(w, http.StatusOK, m)
-}
-
-// EnsureHost creates the first host from the configuration when there is none.
-// Once a host exists, the values are ignored.
-func EnsureHost(ctx context.Context, db *sql.DB, username, password string) error {
-	var hosts int
-	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM members WHERE role = 'host'").Scan(&hosts); err != nil {
-		return err
-	}
-	if hosts > 0 {
-		return nil
-	}
-	username = strings.TrimSpace(username)
-	if code := validAccount(username, password, username); code != "" {
-		return errors.New("no host exists and HOST_USERNAME or HOST_PASSWORD is not usable: " + code)
-	}
-	hash, err := auth.HashPassword(password)
-	if err != nil {
-		return err
-	}
-	_, err = db.ExecContext(ctx,
-		"INSERT INTO members (username, password_hash, display_name, role) VALUES (?, ?, ?, 'host')",
-		username, hash, username)
-	return err
 }

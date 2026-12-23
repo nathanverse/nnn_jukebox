@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/nathanverse/nnn_jukebox/backend/db"
+	"github.com/nathanverse/nnn_jukebox/backend/internal/auth"
 )
 
 const origin = "https://web.example"
@@ -42,7 +43,12 @@ func newApp(t *testing.T) *app {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { conn.Close() })
-	if err := EnsureHost(ctx, conn, "boss", "host-password"); err != nil {
+	// The owner adds the first host by hand.
+	hash, err := auth.HashPassword("host-password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec("INSERT INTO members (username, password_hash, display_name, role) VALUES ('boss', ?, 'Boss', 'host')", hash); err != nil {
 		t.Fatal(err)
 	}
 	a := &app{t: t, db: conn, now: time.Date(2026, 12, 23, 10, 0, 0, 0, time.UTC)}
@@ -192,24 +198,6 @@ func TestTwoRegistrationsOnOneLink(t *testing.T) {
 	wg.Wait()
 	if codes[0]+codes[1] != 201+410 || a.members() != 2 {
 		t.Errorf("codes = %v, members = %d", codes, a.members())
-	}
-}
-
-func TestFirstHostOnlyOnce(t *testing.T) {
-	a := newApp(t)
-	ctx := context.Background()
-	// A restart with other values, or none, changes nothing.
-	for _, v := range [][2]string{{"other", "other-password"}, {"", ""}} {
-		if err := EnsureHost(ctx, a.db, v[0], v[1]); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if a.members() != 1 {
-		t.Errorf("members = %d", a.members())
-	}
-	a.db.Exec("DELETE FROM members")
-	if err := EnsureHost(ctx, a.db, "boss", ""); err == nil {
-		t.Error("created a host without a password")
 	}
 }
 

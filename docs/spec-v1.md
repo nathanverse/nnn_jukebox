@@ -26,7 +26,7 @@ Playback uses the admin's Spotify Premium account, which the admin authorizes on
 
 | Role | Who | How they sign in |
 |---|---|---|
-| Host (admin) | Starts weeks, enables or disables the jukebox, manages invites. There can be several; the Spotify account belongs to the owner | Username and password. The server creates the first host from its configuration; a host can promote a member |
+| Host (admin) | Starts weeks, enables or disables the jukebox, manages invites. There can be several; the Spotify account belongs to the owner | Username and password. The owner adds the first host by hand; a host can promote a member |
 | Member | Band members | Register once through a one-time invite link, then log in with their own username and password |
 
 ## 4. Core concepts
@@ -218,7 +218,7 @@ Jukebox page ───────┘ (device id, token)                     ▼
 6. ~~Backend hosting and database~~ Decided: a DigitalOcean Droplet with SQLite.
 7. **Link expiry**: invite links are decided: the host sets the expiry per link (§5.1). Still open: how long a password reset link is valid.
 8. ~~Password reset~~ Decided: a host creates a one-time link for one member (§5.1).
-9. ~~Host account~~ Decided: a member row with `role=host`; several are allowed, and the server creates the first from its configuration (§3).
+9. ~~Host account~~ Decided: a member row with `role=host`; several are allowed, and the owner adds the first by hand (§3).
 10. ~~Member removal~~ Decided: none in v1 (§5.1).
 
 ## 11. Future ideas

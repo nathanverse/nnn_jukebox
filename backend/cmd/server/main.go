@@ -4,7 +4,6 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -51,10 +50,6 @@ func run() error {
 		return err
 	}
 	defer conn.Close()
-
-	if err := api.EnsureHost(ctx, conn, os.Getenv("HOST_USERNAME"), os.Getenv("HOST_PASSWORD")); err != nil {
-		return fmt.Errorf("first host: %w", err)
-	}
 
 	srv := &http.Server{
 		Addr: addr,
