@@ -8,7 +8,7 @@ Description: the register and login pages, and a host control that creates an in
 ## What to do
 - [ ] **Register page:** username, password and display name. The token travels in the URL fragment (`/register#<token>`), so it stays out of server logs. An expired or used link shows an error and no form
 - [ ] **Login page**, and log out
-- [ ] **Session:** call the API with credentials; send signed-out visitors to the login page
+- [ ] **Session:** keep the access token in memory and the refresh token in `localStorage`; refresh when the access token expires; send signed-out visitors to the login page. Log out discards both
 - [ ] **Invite control (hosts only):** pick the expiry (5 minutes by default, up to 7 days), create the link, copy it, and show when it expires
 
 Out of scope: a list of invites, revoking, password reset, the jukebox page.

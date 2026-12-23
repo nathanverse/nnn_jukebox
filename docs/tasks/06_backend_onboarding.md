@@ -10,21 +10,21 @@ Ship step 1 on its own, so database access is proven in production before auth d
 
 - [ ] **Real server:** new command that opens the SQLite database (`DB_PATH`, production `/var/lib/jukebox/jukebox.db`; `busy_timeout` and foreign keys on) and keeps `/healthz` and `/version`. Build it in `deploy-backend.yml` and `ci-backend.yml` instead of the stub. Check that the `jukebox` service can write the database
 - [ ] **Passwords:** argon2id, with memory settings that fit the 512 MB Droplet
-- [ ] **Sessions:** signed cookie, 30 days, `HttpOnly; Secure; SameSite=Lax`. Read the member's role from the database on each request
-- [ ] **Login:** log in, log out and "who am I". Rate-limit login and register. A wrong username and a wrong password give the same error
-- [ ] **Cross-origin:** CORS with credentials for `https://nhomnhacnheo.fans` only; refuse state-changing requests from any other origin
+- [ ] **Tokens:** JWT signed with HS256, sent as `Authorization: Bearer`, no cookies. Access token 15 minutes, refresh token 30 days; neither can be used as the other. A refresh endpoint returns a new access token. No server-side revocation. Read the member's role from the database on each request
+- [ ] **Login:** log in (returns both tokens), refresh and "who am I". Logging out only discards the tokens in the browser. Rate-limit login and register. A wrong username and a wrong password give the same error
+- [ ] **Cross-origin:** CORS for `https://nhomnhacnheo.fans` only, allowing the `Authorization` header
 - [ ] **Create invite (host only):** the host sends the expiry, 5 minutes by default, from 1 minute to 7 days. Return the token once; store only its SHA-256
-- [ ] **Register:** check an invite token, then create the member (username, password, display name), consume the invite and sign them in, all in one transaction
-- [ ] **First host:** while no host exists, registering with a setup token creates one. The owner makes the random token on their own machine and commits only its SHA-256 (`SETUP_TOKEN_SHA256`) to `backend/env/production.env`
-- [ ] **Config:** `DB_PATH` and `SETUP_TOKEN_SHA256` in `production.env`; `SESSION_KEY` as a sops secret, value from the owner; every name in `backend/.env.example`
-- [ ] **Tests:** expired and used links, two registrations on one link, a member calling a host-only endpoint, setup token after a host exists
+- [ ] **Register:** check an invite token, then create the member (username, password, display name), consume the invite and return the tokens, all in one transaction
+- [ ] **First host:** at start, if no host exists, create one from `HOST_USERNAME` and `HOST_PASSWORD` (hash the password; display name is the username). The host then logs in like any member. Changing these values later changes nothing
+- [ ] **Config:** `DB_PATH` and `HOST_USERNAME` in `production.env`; `HOST_PASSWORD` and `JWT_SECRET` as sops secrets, values from the owner; every name in `backend/.env.example`
+- [ ] **Tests:** expired and used links, two registrations on one link, a member calling a host-only endpoint, a refresh token used as an access token, restart after a host exists
 
-Out of scope: revoking or listing invites (`invites.revoked_at` stays unused), password reset (stays in the spec, built later), promoting a member to host, removing members, sessions on Pages preview URLs.
+Out of scope: revoking or listing invites (`invites.revoked_at` stays unused), password reset (stays in the spec, built later), promoting a member to host, removing members, login on Pages preview URLs.
 
 ## Outcomes
 - The deployed server answers `/healthz` with `200` and uses the production database
-- The owner can create the first host without SSH, and the setup token stops working once a host exists
+- The first host exists after deploy, without SSH, and logs in on the normal login page
 - A host can create an invite link with a chosen expiry, and one person can register with it once
 - An expired or used token is refused and creates no member
-- A member can log in and out; a member cannot create invites
-- No password or raw token is stored or logged
+- A member can log in and out, and stays signed in by refreshing for 30 days; a member cannot create invites
+- No plain password or raw token is stored in the database or logged

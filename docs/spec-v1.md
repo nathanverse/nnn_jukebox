@@ -26,7 +26,7 @@ Playback uses the admin's Spotify Premium account, which the admin authorizes on
 
 | Role | Who | How they sign in |
 |---|---|---|
-| Host (admin) | Starts weeks, enables or disables the jukebox, manages invites. There can be several; the Spotify account belongs to the owner | Username and password. The owner adds the first host by hand; a host can promote a member |
+| Host (admin) | Starts weeks, enables or disables the jukebox, manages invites. There can be several; the Spotify account belongs to the owner | Username and password. The server creates the first host from its configuration; a host can promote a member |
 | Member | Band members | Register once through a one-time invite link, then log in with their own username and password |
 
 ## 4. Core concepts
@@ -158,7 +158,7 @@ While nobody holds the aux or the jukebox is `disabled`, the app does not check 
 | Create password reset links; promote a member to host | | ✓ |
 | Register (valid invite link only), log in | ✓ | ✓ |
 
-- Sessions use signed cookies with the member's ID and role.
+- Sessions use JWTs: a short-lived access token and a longer-lived refresh token, with no server-side revocation.
 - Role checks are enforced on the backend for every request.
 
 ## 8. Architecture
@@ -202,7 +202,7 @@ Jukebox page ───────┘ (device id, token)                     ▼
 ### 9.2 Backend and domain
 - One custom domain on Cloudflare Registrar, e.g. `jukebox.<domain>` for the frontend and `api.<domain>` for the backend.
 - HTTPS everywhere. Spotify redirect URIs are registered for `http://127.0.0.1:8080/callback` (local) and the production callback.
-- The backend allows CORS from the production frontend and from preview URLs. If previews need sessions, cookies use `SameSite=None; Secure`.
+- The backend allows CORS from the production frontend and from preview URLs.
 
 ## 10. Open questions
 
@@ -218,7 +218,7 @@ Jukebox page ───────┘ (device id, token)                     ▼
 6. ~~Backend hosting and database~~ Decided: a DigitalOcean Droplet with SQLite.
 7. **Link expiry**: invite links are decided: the host sets the expiry per link (§5.1). Still open: how long a password reset link is valid.
 8. ~~Password reset~~ Decided: a host creates a one-time link for one member (§5.1).
-9. ~~Host account~~ Decided: a member row with `role=host`; several are allowed, and the owner adds the first by hand (§3).
+9. ~~Host account~~ Decided: a member row with `role=host`; several are allowed, and the server creates the first from its configuration (§3).
 10. ~~Member removal~~ Decided: none in v1 (§5.1).
 
 ## 11. Future ideas
