@@ -18,7 +18,7 @@ Migrations go through the `deploy` skill (`migrate-db.yml`, same `prod` approval
 
 ## Git and pull requests
 
-Open PRs with `gh pr create` and read them with `gh pr view`, not `gh api`. Run git and `gh` commands one per call, not chained.
+Open PRs with `gh pr create` and read them with `gh pr view`. Claude cloud sessions block GraphQL, so there use `gh api repos/nathanverse/nnn_jukebox/pulls`. Merging pull requests and approving deployments are the owner's alone. Run git and `gh` commands one per call, not chained.
 
 ## Notifying the owner
 

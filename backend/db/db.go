@@ -7,7 +7,6 @@ import (
 	"embed"
 	"fmt"
 	"io/fs"
-	"net/url"
 
 	"github.com/pressly/goose/v3"
 	_ "modernc.org/sqlite" // CGO-free SQLite driver
@@ -33,11 +32,7 @@ type Result struct {
 func Up(ctx context.Context, path string, fsys fs.FS) (Result, error) {
 	var res Result
 
-	dsn := url.URL{Scheme: "file", Opaque: (&url.URL{Path: path}).EscapedPath()}
-	// Wait for the running app instead of failing when it holds the write lock.
-	dsn.RawQuery = "_pragma=busy_timeout(10000)&_pragma=foreign_keys(1)"
-
-	conn, err := sql.Open("sqlite", dsn.String())
+	conn, err := sql.Open("sqlite", dsn(path, ""))
 	if err != nil {
 		return res, fmt.Errorf("open database: %w", err)
 	}
