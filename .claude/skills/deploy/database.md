@@ -42,7 +42,7 @@ done
 ```
 
 - **ENDED**: follow "On failure" (common steps) and stop.
-- **WAITING**: get `gh run view "$RUN" --json url,headSha`, then tell the owner the run link, commit SHA and migration file names, ask them to read the SQL in the run summary and approve the `prod` deployment in GitHub. Do not approve it, re-run or cancel it.
+- **WAITING**: notify the owner (common steps), get `gh run view "$RUN" --json url,headSha`, then tell the owner the run link, commit SHA and migration file names, ask them to read the SQL in the run summary and approve the `prod` deployment in GitHub. Do not approve it, re-run or cancel it.
 
 ## Step 4: watch
 

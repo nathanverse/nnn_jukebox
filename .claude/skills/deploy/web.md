@@ -6,7 +6,7 @@ Workflows (run on GitHub, need `gh` authenticated):
 
 Staging deploys the **remote** `main`, not local files. Local-only work is not deployed.
 
-Unlike the backend, the web has no approval inside GitHub: never run a workflow without explicit user approval for that step, given in this chat.
+Never run a workflow without explicit user approval for that step, given in this chat. Both web workflows also use the `prod` environment (it holds the Cloudflare secrets), so each run then waits for the owner to approve it in GitHub. You cannot approve it.
 
 Start runs, find the run id, watch in the background and report failures with the common steps in `SKILL.md`.
 
@@ -53,6 +53,8 @@ Wait for completion with a blocking watch, run in the **background** (Bash `run_
 ```bash
 gh run watch <run-id> --exit-status --interval 10
 ```
+
+A few seconds after the start, check the run once: `gh run view <run-id> --json status --jq .status`. If it is `waiting`, notify the owner (common steps) and give them the run link. Do the same for the promote run.
 
 Do not poll in a loop. Wait for the background notification.
 
