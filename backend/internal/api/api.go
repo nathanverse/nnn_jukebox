@@ -80,6 +80,7 @@ func New(c Config) http.Handler {
 	mux.HandleFunc("POST /weeks", s.signedIn(s.startWeek))
 	mux.HandleFunc("POST /weeks/current", s.signedIn(s.editWeek))
 	mux.HandleFunc("GET /weeks/{id}", s.signedIn(s.getWeek))
+	mux.HandleFunc("POST /weeks/{id}/delete", s.signedIn(s.deleteWeek))
 	mux.HandleFunc("POST /picks", s.signedIn(s.addPick))
 	mux.HandleFunc("POST /picks/{id}/remove", s.signedIn(s.removePick))
 

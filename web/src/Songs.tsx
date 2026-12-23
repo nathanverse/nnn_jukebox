@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { addPick, getWeek, removePick, searchTracks, type Track, type Week, type WeekSummary } from './api'
+import DeleteWeek from './DeleteWeek'
 
 type Props = {
   weeks: WeekSummary[] | undefined
@@ -32,6 +33,7 @@ function Songs({ weeks, current, isHost, onChange }: Props) {
   // The answer for one query; older answers are ignored.
   const [result, setResult] = useState<{ query: string; tracks: Track[]; error: string } | null>(null)
   const [past, setPast] = useState<Week | null>(null)
+  const [deleting, setDeleting] = useState<Week | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const wanted = query.trim()
@@ -97,6 +99,11 @@ function Songs({ weeks, current, isHost, onChange }: Props) {
         <div className="list-h">
           <h2>{heading}</h2>
           {found && found.tracks.length > 0 && <small>{found.tracks.length} from Spotify</small>}
+          {isHost && !searching && shown && (
+            <button className="pill ghost" onClick={() => setDeleting(shown)}>
+              Delete week
+            </button>
+          )}
         </div>
         {error && <p role="alert">{error}</p>}
         <div className="list">
@@ -169,6 +176,18 @@ function Songs({ weeks, current, isHost, onChange }: Props) {
           ))}
         </ul>
       </div>
+      {deleting && (
+        <DeleteWeek
+          week={deleting}
+          previous={deleting.id === current?.id ? weeks?.[1] : undefined}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            setDeleting(null)
+            setPast(null)
+            void onChange()
+          }}
+        />
+      )}
     </section>
   )
 }
