@@ -25,6 +25,13 @@ const MESSAGES: Record<string, string> = {
   username_taken: 'That username is taken.',
   too_many_requests: 'Too many tries. Wait a minute, then try again.',
   not_signed_in: 'You were signed out. Log in again.',
+  network: 'Cannot reach the server. Check your connection.',
+  invalid_query: 'Search with 1 to 100 characters.',
+  spotify_not_configured: 'Spotify is not set up on the server yet.',
+  spotify_not_connected: 'Spotify is not connected. Ask the host to connect it.',
+  spotify_busy: 'Spotify is busy. Wait a moment, then try again.',
+  spotify_failed: 'Spotify did not answer. Try again.',
+  spotify_state: 'That connection attempt ran out. Start again.',
 }
 
 export class ApiError extends Error {
@@ -119,3 +126,24 @@ export const checkInvite = (token: string) => request<void>('/invites/check', { 
 
 export const createInvite = (expiresInMinutes: number) =>
   authed<{ token: string; expiresAt: string }>('/invites', { expiresInMinutes })
+
+export type SpotifyStatus = { configured: boolean; connected: boolean; expiresAt?: string }
+
+export const spotifyStatus = () => authed<SpotifyStatus>('/spotify')
+
+export const spotifyConnect = () => authed<{ url: string }>('/spotify/connect', {})
+
+export const spotifyCallback = (code: string, state: string) =>
+  authed<{ expiresAt: string }>('/spotify/callback', { code, state })
+
+export type Track = {
+  uri: string
+  title: string
+  artists: string
+  album: string
+  imageUrl?: string
+  url?: string
+}
+
+export const searchTracks = (query: string) =>
+  authed<{ tracks: Track[] }>(`/search?q=${encodeURIComponent(query)}`)

@@ -3,8 +3,9 @@ import { currentMember, signOut, type Member } from './api'
 import Home from './Home'
 import Login from './Login'
 import Register from './Register'
+import SpotifyCallback from './SpotifyCallback'
 
-// Three pages, chosen by path. Cloudflare Pages serves index.html for them all.
+// The pages are chosen by path. Cloudflare Pages serves index.html for them all.
 function App() {
   const [path, setPath] = useState(location.pathname)
   // undefined while the saved session is being checked.
@@ -13,7 +14,7 @@ function App() {
 
   const go = useCallback((to: string) => {
     history.replaceState(null, '', to)
-    setPath(to)
+    setPath(to.split('?')[0])
   }, [])
 
   const load = useCallback(() => {
@@ -22,10 +23,13 @@ function App() {
 
   useEffect(load, [load])
 
+  const home = useCallback(() => go('/'), [go])
+
   const signedIn = (next: Member) => {
     setMember(next)
     setOffline('')
-    go('/')
+    // Stay on the Spotify callback, so a host who had to log in can finish.
+    go(path === '/spotify/callback' ? path + location.search : '/')
   }
 
   const logOut = () => {
@@ -53,6 +57,7 @@ function App() {
   }
   if (member === undefined) return null
   if (member === null) return <Login onSignedIn={signedIn} />
+  if (path === '/spotify/callback') return <SpotifyCallback onDone={home} />
   return <Home member={member} onLogOut={logOut} />
 }
 
