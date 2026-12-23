@@ -260,6 +260,7 @@ func (s *server) search(w http.ResponseWriter, r *http.Request, m member) {
 		log.Printf("search: %v", err)
 		fail(w, http.StatusBadGateway, "spotify_failed")
 	default:
+		s.found.remember(tracks)
 		reply(w, http.StatusOK, map[string]any{"tracks": tracks})
 	}
 }

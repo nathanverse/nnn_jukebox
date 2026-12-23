@@ -77,7 +77,8 @@ form {
 }
 
 input,
-select {
+select,
+textarea {
   height: 44px;
   background: transparent;
   border: 0;
@@ -87,7 +88,14 @@ select {
   font-size: 16px;
 }
 
-input:focus {
+textarea {
+  height: auto;
+  padding: 8px 0;
+  resize: vertical;
+}
+
+input:focus,
+textarea:focus {
   border-color: var(--worn-tan);
 }
 

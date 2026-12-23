@@ -16,6 +16,10 @@ Migrations go through the `deploy` skill (`migrate-db.yml`, same `prod` approval
 - Never run SQL or the migrator against production yourself.
 - Start the run with `gh workflow run migrate-db.yml --ref main`. Only if that command fails, start it with `gh api -X POST repos/nathanverse/nnn_jukebox/actions/workflows/migrate-db.yml/dispatches -f ref=main`.
 
+## Frontend
+
+Any change to what `web/` shows goes through the `frontend-dev` skill (`.claude/skills/frontend-dev/`): the owner reviews screenshots and approves before you implement.
+
 ## Git and pull requests
 
 Open PRs with `gh pr create` and read them with `gh pr view`. Claude cloud sessions block GraphQL, so there use `gh api repos/nathanverse/nnn_jukebox/pulls`. Merging pull requests and approving deployments are the owner's alone. Run git and `gh` commands one per call, not chained.
