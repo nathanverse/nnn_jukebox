@@ -7,6 +7,7 @@ const DONE = [
   ['Chủ đề mỗi tuần', 'Chủ phòng mở tuần mới với tên chủ đề và mô tả.'],
   ['Tìm và chọn bài hát', 'Tìm bài trên Spotify rồi thêm vào tuần này. Ai chọn bài nào đều hiện tên.'],
   ['Xem lại các tuần trước', 'Danh sách bài của từng tuần được lưu lại.'],
+  ['Xóa tuần', 'Chủ phòng có thể xóa hẳn một tuần cùng các bài hát, sau khi gõ chữ xác nhận.'],
 ]
 
 // In the order they are planned.

@@ -61,6 +61,7 @@ Playback uses the admin's Spotify Premium account, which the admin authorizes on
 - A member can remove their own picks; the admin can remove any pick.
 - Everyone can view the current week (title, description, images) and its playlist, including who picked each song.
 - Past weeks, with their details and playlists, are kept for history.
+- The admin can delete any week, with its playlist, for good. The app asks them to type `Delete` first. Deleting the current week makes the previous one current again, and later weeks are renumbered.
 - Images are small (limited count and file size per week) and resized on upload.
 
 ### 5.4 Playing the jukebox
@@ -152,6 +153,7 @@ While nobody holds the aux or the jukebox is `disabled`, the app does not check 
 | Play, pause and skip on the jukebox (only while enabled) | ✓ | ✓ |
 | Remove any pick | | ✓ |
 | Start a new week; edit week title, description and images | | ✓ |
+| Delete a week | | ✓ |
 | Enable or disable the jukebox | | ✓ |
 | Connect Spotify | | ✓ |
 | Create invite links | | ✓ |

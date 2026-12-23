@@ -169,6 +169,8 @@ export const startWeek = (title: string, description: string) =>
 export const editWeek = (title: string, description: string) =>
   authed<void>('/weeks/current', { title, description })
 
+export const deleteWeek = (id: number) => authed<void>(`/weeks/${id}/delete`, {})
+
 export const addPick = (uri: string) => authed<void>('/picks', { uri })
 
 export const removePick = (id: number) => authed<void>(`/picks/${id}/remove`, {})

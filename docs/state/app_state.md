@@ -21,6 +21,7 @@ Members can register, log in, search Spotify and add songs to the current week o
 - Spotify connection (host only, lasts 6 months) and song search. The owner confirmed search works on the live site.
 - The owner confirmed weeks and adding songs work on the live site.
 - Weeks: the host starts and edits them; past weeks are read-only.
+- Deleting a week (not deployed yet; deploy the backend before the web): a host deletes any week and its songs for good after typing `Delete`. Deleting the current week makes the previous one current again, and later weeks are renumbered.
 - Picks: members add songs from search and remove their own; a host removes any. A song appears once per week.
 - Web pages: `/` (jukebox layout: week, songs, history; the player is a placeholder), `/host` (week, Spotify, invites), `/register#<token>`, `/spotify/callback`, `/releases` (public feature list in Vietnamese). The design mock-up is at `/prototype.html`.
 
@@ -32,7 +33,7 @@ Members can register, log in, search Spotify and add songs to the current week o
 | `POST /auth/login`, `POST /auth/refresh` | anyone |
 | `POST /invites/check`, `POST /auth/register` | holder of an invite link |
 | `GET /auth/me`, `GET /search`, `GET /weeks`, `GET /weeks/{id}`, `POST /picks`, `POST /picks/{id}/remove` | signed in |
-| `POST /invites`, `POST /weeks`, `POST /weeks/current`, `GET /spotify`, `POST /spotify/connect`, `POST /spotify/callback` | host |
+| `POST /invites`, `POST /weeks`, `POST /weeks/current`, `POST /weeks/{id}/delete`, `GET /spotify`, `POST /spotify/connect`, `POST /spotify/callback` | host |
 
 ## Next
 
