@@ -25,6 +25,11 @@
   flex: 1;
 }
 
+.stage nav a {
+  color: var(--worn-tan);
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+}
+
 .stage h1 {
   margin-top: 48px;
   font-size: clamp(48px, min(5.4vw, 8.2vh), 92px);
