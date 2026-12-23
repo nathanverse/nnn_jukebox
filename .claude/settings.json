@@ -20,12 +20,16 @@
       "Bash(git log:*)",
       "Bash(git diff:*)",
       "Bash(git ls-tree:*)",
-      "Bash(cat .claude/skills/*)"
+      "Bash(cat .claude/skills/*)",
+      "Bash(gh workflow run:*)",
+      "Bash(gh workflow view:*)",
+      "Bash(gh workflow list:*)",
+      "Bash(gh pr list:*)",
+      "Bash(gh pr diff:*)",
+      "Bash(gh api repos/nathanverse/nnn_jukebox/*)"
     ],
     "ask": [
-      "Bash(gh pr merge:*)",
-      "Bash(gh pr review --approve:*)",
-      "Bash(gh api:*)",
+      "Bash(gh api *DELETE*)",
       "Bash(ssh:*)",
       "Bash(scp:*)"
     ],
@@ -44,7 +48,14 @@
       "Bash(sops -d:*)",
       "Bash(sops --decrypt:*)",
       "Bash(sops decrypt:*)",
-      "Read(~/.config/sops/**)"
+      "Read(~/.config/sops/**)",
+      "Bash(gh pr merge:*)",
+      "Bash(gh pr review --approve:*)",
+      "Bash(gh api *pulls/*/merge*)",
+      "Bash(gh api *repos/*/merges*)",
+      "Bash(gh api *auto_merge*)",
+      "Bash(gh api *APPROVE*)",
+      "Bash(gh api *pending_deployments*)"
     ]
   }
 }
