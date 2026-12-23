@@ -1,0 +1,94 @@
+.releases {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  font: 14px/1.6 'Be Vietnam Pro', system-ui, sans-serif;
+}
+
+/* The app's heading fonts have no Vietnamese letters. */
+.releases h1,
+.releases h2,
+.releases h3 {
+  font-family: inherit;
+  letter-spacing: normal;
+}
+
+.releases h1 {
+  font-size: 48px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.releases h2 {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--dim-olive);
+  font-size: 24px;
+}
+
+.releases h3 {
+  color: var(--warm-paper);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.releases .lead {
+  margin-top: 12px;
+  font-size: 16px;
+  color: var(--worn-tan);
+  font-weight: 400;
+}
+
+.releases .updated {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.releases .cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  margin-top: 40px;
+}
+
+.releases ul,
+.releases ol {
+  list-style: none;
+}
+
+.releases li {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--dim-olive);
+}
+
+.releases .next {
+  margin: 16px 0 24px;
+  padding: 4px 24px;
+  border-radius: 14px;
+  background: var(--rehearsal-brown);
+}
+
+.releases .next li:last-child {
+  border: 0;
+}
+
+.releases .tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--worn-tan);
+  border-radius: 999px;
+  font-size: 12px;
+  vertical-align: 2px;
+}
+
+.releases > a {
+  display: inline-block;
+  margin-top: 32px;
+  color: var(--worn-tan);
+}
+
+@media (max-width: 760px) {
+  .releases .cols {
+    grid-template-columns: 1fr;
+  }
+}

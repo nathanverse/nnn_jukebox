@@ -4,6 +4,7 @@ import HostSettings from './HostSettings'
 import Jukebox from './Jukebox'
 import Login from './Login'
 import Register from './Register'
+import Releases from './Releases'
 import SpotifyCallback from './SpotifyCallback'
 
 // The pages are chosen by path. Cloudflare Pages serves index.html for them all.
@@ -39,6 +40,7 @@ function App() {
     go('/login')
   }
 
+  if (path === '/releases') return <Releases />
   if (path === '/register') return <Register onSignedIn={signedIn} onLogIn={() => go('/login')} />
   if (offline) {
     return (

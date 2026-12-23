@@ -36,6 +36,9 @@ function Jukebox({ member, onHost, onLogOut }: Props) {
       <section className="stage" aria-label="Jukebox">
         <nav>
           <span>Hi, {member.displayName}</span>
+          <a href="/releases" lang="vi">
+            Có gì mới
+          </a>
           {member.role === 'host' && (
             <button className="pill ghost" onClick={onHost}>
               Host settings
