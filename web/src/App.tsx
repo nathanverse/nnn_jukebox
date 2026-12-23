@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { currentMember, signOut, type Member } from './api'
-import Home from './Home'
+import HostSettings from './HostSettings'
+import Jukebox from './Jukebox'
 import Login from './Login'
 import Register from './Register'
 import SpotifyCallback from './SpotifyCallback'
@@ -23,7 +24,7 @@ function App() {
 
   useEffect(load, [load])
 
-  const home = useCallback(() => go('/'), [go])
+  const host = useCallback(() => go('/host'), [go])
 
   const signedIn = (next: Member) => {
     setMember(next)
@@ -57,8 +58,9 @@ function App() {
   }
   if (member === undefined) return null
   if (member === null) return <Login onSignedIn={signedIn} />
-  if (path === '/spotify/callback') return <SpotifyCallback onDone={home} />
-  return <Home member={member} onLogOut={logOut} />
+  if (path === '/spotify/callback') return <SpotifyCallback onDone={host} />
+  if (path === '/host' && member.role === 'host') return <HostSettings onBack={() => go('/')} />
+  return <Jukebox member={member} onHost={host} onLogOut={logOut} />
 }
 
 export default App

@@ -1,17 +1,19 @@
 # Task 09 — Frontend: Spotify connection and song search
 
 ## Overview
-Context: the API is task 08. The full jukebox page (task 01) comes later; this adds to the signed-in home page. Follow `docs/design/DESIGN.md`.
+Context: the API is task 08. This starts the jukebox page from task 01: search sits on its right side, and host controls move to `/host`. Follow `docs/design/DESIGN.md`.
 
-Description: a host control that connects Spotify, the callback page, and a song search box.
+Description: the jukebox page layout with song search, a host settings page that connects Spotify, and the callback page.
 
 ## What to do
+- [ ] **Jukebox page** `/`: player on the left (placeholder until playback exists), search on the right
+- [ ] **Host settings** `/host`: invite control and Spotify connection
 - [ ] **Connection (hosts only):** show not connected, expired, or connected until a date; a button to connect or reconnect
-- [ ] **Callback page** `/spotify/callback`: finish the connection, then return home; show the error if it fails
+- [ ] **Callback page** `/spotify/callback`: finish the connection, then return to host settings; show the error if it fails
 - [ ] **Search:** debounced, from 2 characters, showing cover, title, artists and album, with a link to each track on Spotify (attribution)
 
-Out of scope: adding a song to a week, the jukebox layout.
+Out of scope: adding a song to a week, weeks and history, playback.
 
 ## Outcomes
-- A host connects and reconnects from the home page; members see no connection control
+- A host connects and reconnects from host settings; members see no connection control
 - Typing a song name lists matching tracks; errors are shown in plain words
