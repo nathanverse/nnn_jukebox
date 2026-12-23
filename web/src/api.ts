@@ -1,0 +1,121 @@
+// Calls to the backend. The access token stays in memory; the refresh token is
+// kept in localStorage so a member stays signed in.
+
+const BASE = import.meta.env.VITE_API_URL ?? 'https://api.nhomnhacnheo.fans'
+const REFRESH_KEY = 'jukebox.refreshToken'
+
+export type Member = {
+  id: number
+  username: string
+  displayName: string
+  role: 'host' | 'member'
+}
+
+type Session = { accessToken: string; refreshToken: string; member: Member }
+
+let accessToken = ''
+
+const MESSAGES: Record<string, string> = {
+  wrong_login: 'Wrong username or password.',
+  invite_unusable: 'This invite link has expired or was already used. Ask the host for a new one.',
+  invalid_username: 'Username: 3 to 32 letters, numbers, dots, dashes or underscores.',
+  invalid_password: 'Password: at least 8 characters.',
+  invalid_display_name: 'Display name: 1 to 50 characters.',
+  invalid_expiry: 'Choose between 1 minute and 7 days.',
+  username_taken: 'That username is taken.',
+  too_many_requests: 'Too many tries. Wait a minute, then try again.',
+  not_signed_in: 'You were signed out. Log in again.',
+}
+
+export class ApiError extends Error {
+  status: number
+
+  constructor(status: number, code: string) {
+    super(MESSAGES[code] ?? 'Something went wrong. Try again.')
+    this.status = status
+  }
+}
+
+async function request<T>(path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {}
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  let res: Response
+  try {
+    res = await fetch(BASE + path, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, 'network')
+  }
+  const data = res.status === 204 ? undefined : await res.json().catch(() => undefined)
+  if (!res.ok) throw new ApiError(res.status, data?.error ?? '')
+  return data as T
+}
+
+function start(session: Session): Member {
+  accessToken = session.accessToken
+  localStorage.setItem(REFRESH_KEY, session.refreshToken)
+  return session.member
+}
+
+export function signOut() {
+  accessToken = ''
+  localStorage.removeItem(REFRESH_KEY)
+}
+
+// Gets a new access token. A rejected refresh token is thrown away; a network
+// failure keeps it for the next try.
+async function refresh(): Promise<boolean> {
+  const refreshToken = localStorage.getItem(REFRESH_KEY)
+  if (!refreshToken) return false
+  accessToken = ''
+  try {
+    accessToken = (await request<{ accessToken: string }>('/auth/refresh', { refreshToken })).accessToken
+    return true
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      signOut()
+      return false
+    }
+    throw error
+  }
+}
+
+// A request that needs a signed-in member; renews an expired access token once.
+async function authed<T>(path: string, body?: unknown): Promise<T> {
+  try {
+    return await request<T>(path, body)
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401 || !(await refresh())) throw error
+    return request<T>(path, body)
+  }
+}
+
+/** The signed-in member, or null when there is none. */
+export async function currentMember(): Promise<Member | null> {
+  if (!(await refresh())) return null
+  return request<Member>('/auth/me')
+}
+
+export async function logIn(username: string, password: string): Promise<Member> {
+  accessToken = ''
+  return start(await request<Session>('/auth/login', { username, password }))
+}
+
+export async function register(
+  token: string,
+  username: string,
+  password: string,
+  displayName: string,
+): Promise<Member> {
+  accessToken = ''
+  return start(await request<Session>('/auth/register', { token, username, password, displayName }))
+}
+
+export const checkInvite = (token: string) => request<void>('/invites/check', { token })
+
+export const createInvite = (expiresInMinutes: number) =>
+  authed<{ token: string; expiresAt: string }>('/invites', { expiresInMinutes })

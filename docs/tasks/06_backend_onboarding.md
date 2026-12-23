@@ -8,7 +8,7 @@ Description: replace the stub with the real server, then add the first host, log
 ## What to do
 Ship step 1 on its own, so database access is proven in production before auth depends on it.
 
-- [ ] **Real server:** new command that opens the SQLite database (`DB_PATH`, production `/var/lib/jukebox/jukebox.db`; `busy_timeout` and foreign keys on) and keeps `/healthz` and `/version`. Build it in `deploy-backend.yml` and `ci-backend.yml` instead of the stub. Check that the `jukebox` service can write the database
+- [x] **Real server:** new command that opens the SQLite database (`DB_PATH`, production `/var/lib/jukebox/jukebox.db`; `busy_timeout` and foreign keys on) and keeps `/healthz` and `/version`. Build it in `deploy-backend.yml` and `ci-backend.yml` instead of the stub. Check that the `jukebox` service can write the database
 - [ ] **Passwords:** argon2id, with memory settings that fit the 512 MB Droplet
 - [ ] **Tokens:** JWT signed with HS256, sent as `Authorization: Bearer`, no cookies. Access token 15 minutes, refresh token 30 days; neither can be used as the other. A refresh endpoint returns a new access token. No server-side revocation. Read the member's role from the database on each request
 - [ ] **Login:** log in (returns both tokens), refresh and "who am I". Logging out only discards the tokens in the browser. Rate-limit login and register. A wrong username and a wrong password give the same error
