@@ -4,7 +4,7 @@ As of 2026-12-28. This is a snapshot; the code and `docs/spec-v1.md` win if they
 
 ## Summary
 
-Members can register, log in, search Spotify and add songs to the current week on the live site. Playback is live; the owner has not yet confirmed that it plays.
+Members can register, log in, search Spotify and add songs to the current week on the live site. They can also play the week's songs there; the owner confirmed playback works.
 
 ## Live
 
@@ -39,9 +39,8 @@ Members can register, log in, search Spotify and add songs to the current week o
 
 ## Next
 
-1. The owner confirms on the live site that songs play and follow each other.
-2. One active listener: takeover, live now playing on every member's screen (today it refreshes every 10 seconds), outside takeover (spec 5.5 and 5.6).
-3. The host's enable/disable switch.
+1. One active listener: takeover, live now playing on every member's screen (today it refreshes every 10 seconds), outside takeover (spec 5.5 and 5.6).
+2. The host's enable/disable switch.
 
 Later: week images (storage and limits undecided, open question 1a), password reset, promoting a member to host.
 
