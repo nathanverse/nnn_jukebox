@@ -3,6 +3,7 @@ import { currentMember, signOut, type Member } from './api'
 import HostSettings from './HostSettings'
 import Jukebox from './Jukebox'
 import Login from './Login'
+import { disconnect } from './playback'
 import Register from './Register'
 import Releases from './Releases'
 import SpotifyCallback from './SpotifyCallback'
@@ -35,6 +36,7 @@ function App() {
   }
 
   const logOut = () => {
+    disconnect()
     signOut()
     setMember(null)
     go('/login')

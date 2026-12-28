@@ -63,6 +63,95 @@
   font-weight: 500;
 }
 
+.now h2 {
+  font: 500 24px/1.15 'Schibsted Grotesk', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.now b,
+.picks b {
+  color: var(--warm-paper);
+  font-weight: 500;
+}
+
+.now [role='alert'] {
+  margin-top: 16px;
+}
+
+.now-top {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.now-top img,
+.now-top .cover {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: 8px;
+}
+
+.now .by {
+  margin-top: 8px;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+progress {
+  flex: 1;
+  height: 4px;
+  border: 0;
+  border-radius: 2px;
+  appearance: none;
+  background: var(--dim-olive);
+  overflow: hidden;
+}
+
+progress::-webkit-progress-bar {
+  background: var(--dim-olive);
+}
+
+progress::-webkit-progress-value {
+  border-radius: 2px;
+  background: var(--warm-paper);
+}
+
+progress::-moz-progress-bar {
+  border-radius: 2px;
+  background: var(--warm-paper);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.controls .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.controls .ghost:hover:not(:disabled) {
+  background: var(--night-room);
+}
+
+.controls a {
+  margin-left: auto;
+  color: var(--worn-tan);
+}
+
 .songs {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 168px;
@@ -120,10 +209,6 @@
 
 .tracks .title {
   flex: 1;
-}
-
-.tracks .by {
-  white-space: nowrap;
 }
 
 .tracks .pill {
@@ -228,4 +313,116 @@
 
 [role='status']:empty {
   display: none;
+}
+
+/* The songs of a week: song, picked by, added, remove. */
+.picks .head,
+.picks li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px 92px 56px;
+  gap: 12px;
+  align-items: center;
+}
+
+.picks.fixed .head,
+.picks.fixed li {
+  grid-template-columns: minmax(0, 1fr) 56px 92px;
+}
+
+.picks .head {
+  padding: 0 8px 8px;
+  border-bottom: 1px solid var(--dim-olive);
+  font-size: 12px;
+}
+
+.picks li[aria-current] {
+  background: var(--rehearsal-brown);
+}
+
+.picks b {
+  overflow-wrap: anywhere;
+}
+
+.picks time {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.song {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.song {
+  cursor: pointer;
+}
+
+.song:disabled {
+  cursor: default;
+}
+
+.song strong {
+  display: block;
+  color: var(--warm-paper);
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.art {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+.art .cover,
+.art img {
+  display: block;
+}
+
+.art i {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: rgb(34 20 11 / 55%);
+  color: var(--warm-paper);
+}
+
+.song:hover:not(:disabled) .art i {
+  background: rgb(34 20 11 / 25%);
+}
+
+.dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--amp-red-hover);
+  vertical-align: middle;
+}
+
+.remove {
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--worn-tan);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.remove:hover {
+  color: var(--warm-paper);
 }

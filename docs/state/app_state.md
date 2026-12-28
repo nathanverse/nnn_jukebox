@@ -1,17 +1,17 @@
 # App state
 
-As of 2026-12-23. This is a snapshot; the code and `docs/spec-v1.md` win if they disagree with it.
+As of 2026-12-28. This is a snapshot; the code and `docs/spec-v1.md` win if they disagree with it.
 
 ## Summary
 
-Members can register, log in, search Spotify and add songs to the current week on the live site. Playback is not built.
+Members can register, log in, search Spotify and add songs to the current week on the live site. Playback is built but not deployed, and has not been tried against the real Spotify.
 
 ## Live
 
 | Part | Version | Where |
 |---|---|---|
-| Web | `v0.1.3` | https://nhomnhacnheo.fans (Cloudflare Pages) |
-| Backend | `api-v0.1.5` | https://api.nhomnhacnheo.fans (DigitalOcean Droplet, Go behind Caddy) |
+| Web | `v0.1.5` | https://nhomnhacnheo.fans (Cloudflare Pages) |
+| Backend | `api-v0.1.6` | https://api.nhomnhacnheo.fans (DigitalOcean Droplet, Go behind Caddy) |
 | Database | migration 3 | SQLite, `/var/lib/jukebox/jukebox.db` |
 
 ## Implemented
@@ -21,9 +21,11 @@ Members can register, log in, search Spotify and add songs to the current week o
 - Spotify connection (host only, lasts 6 months) and song search. The owner confirmed search works on the live site.
 - The owner confirmed weeks and adding songs work on the live site.
 - Weeks: the host starts and edits them; past weeks are read-only.
-- Deleting a week (not deployed yet; deploy the backend before the web): a host deletes any week and its songs for good after typing `Delete`. Deleting the current week makes the previous one current again, and later weeks are renumbered.
+- Deleting a week: a host deletes any week and its songs for good after typing `Delete`. Deleting the current week makes the previous one current again, and later weeks are renumbered.
 - Picks: members add songs from search and remove their own; a host removes any. A song appears once per week.
-- Web pages: `/` (jukebox layout: week, songs, history; the player is a placeholder), `/host` (week, Spotify, invites), `/register#<token>`, `/spotify/callback`, `/releases` (public feature list in Vietnamese). The design mock-up is at `/prototype.html`.
+- Playback (not deployed yet): a member plays any song of the current week, then the list continues in the order added and starts over after the last. One listener at a time; 30 seconds without a report or a 5 minute pause frees the jukebox. The listener's browser plays the music (Spotify Web Playback SDK, `web/src/playback.ts`) and tells the backend when a song ends, so there is a short gap between songs.
+- The song list shows when each song was added.
+- Web pages: `/` (jukebox: week, player, songs, history), `/host` (week, Spotify, invites), `/register#<token>`, `/spotify/callback`, `/releases` (public feature list in Vietnamese). The design mock-up is at `/prototype.html`.
 
 ## API
 
@@ -32,18 +34,18 @@ Members can register, log in, search Spotify and add songs to the current week o
 | `GET /healthz`, `GET /version` | anyone |
 | `POST /auth/login`, `POST /auth/refresh` | anyone |
 | `POST /invites/check`, `POST /auth/register` | holder of an invite link |
-| `GET /auth/me`, `GET /search`, `GET /weeks`, `GET /weeks/{id}`, `POST /picks`, `POST /picks/{id}/remove` | signed in |
+| `GET /auth/me`, `GET /search`, `GET /weeks`, `GET /weeks/{id}`, `POST /picks`, `POST /picks/{id}/remove`, `GET /playback`, `POST /playback/token`, `POST /playback/play`, `POST /playback/skip`, `POST /playback/report` | signed in |
 | `POST /invites`, `POST /weeks`, `POST /weeks/current`, `POST /weeks/{id}/delete`, `GET /spotify`, `POST /spotify/connect`, `POST /spotify/callback` | host |
 
 ## Next
 
-1. Playback: the Web Playback SDK on the jukebox page, random order, played marks, Play, Pause and Skip (spec 5.4).
-2. One active listener: takeover, heartbeat, now playing, outside takeover (spec 5.5 and 5.6).
+1. Deploy playback, backend before web, and have the owner confirm on the live site that songs play and follow each other.
+2. One active listener: takeover, live now playing on every member's screen (today it refreshes every 10 seconds), outside takeover (spec 5.5 and 5.6).
 3. The host's enable/disable switch.
 
 Later: week images (storage and limits undecided, open question 1a), password reset, promoting a member to host.
 
-Still to decide: heartbeat timeout (1d), random strategy (2), picks per member (4), reset link expiry (7).
+Still to decide: heartbeat timeout (1d), picks per member (4), reset link expiry (7).
 
 ## Delivery
 

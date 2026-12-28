@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-Jukebox is a small web app for a band's weekly meetup. Each week, members pick songs from Spotify into that week's playlist. Any member can start the jukebox at any time, and it plays the latest week's picks in random order.
+Jukebox is a small web app for a band's weekly meetup. Each week, members pick songs from Spotify into that week's playlist. Any member can start the jukebox at any time, and it plays the latest week's picks. Members choose any song to play, and the playlist continues from there in the order songs were added.
 
 Playback uses the admin's Spotify Premium account, which the admin authorizes once. Members never sign in to Spotify; the app plays through the admin's account on their behalf. The admin can switch the jukebox off, so nobody can play it until it is switched on again.
 
@@ -10,7 +10,7 @@ Playback uses the admin's Spotify Premium account, which the admin authorizes on
 
 **Goals (v1)**
 - Members can search Spotify and add songs to the current week's playlist.
-- Any member can play the jukebox at any time (while it is enabled). It plays only the latest week's picks, in random order.
+- Any member can play the jukebox at any time (while it is enabled). It plays only the latest week's picks. They choose any song; after it, the next song in the playlist plays.
 - The admin starts each new week, with a title, a short description and optional small images.
 - The admin can disable the jukebox, which blocks playback for all members until it is enabled again.
 - Members can see what is playing and who picked it.
@@ -59,6 +59,7 @@ Playback uses the admin's Spotify Premium account, which the admin authorizes on
 - The admin can edit the current week's title, description and images.
 - A member adds a track to the **current week's** playlist. A track can be in a week's playlist only once.
 - A member can remove their own picks; the admin can remove any pick.
+- The playlist is sorted by when each song was added, oldest first, and shows that date and time.
 - Everyone can view the current week (title, description, images) and its playlist, including who picked each song.
 - Past weeks, with their details and playlists, are kept for history.
 - The admin can delete any week, with its playlist, for good. The app asks them to type `Delete` first. Deleting the current week makes the previous one current again, and later weeks are renumbered.
@@ -67,13 +68,14 @@ Playback uses the admin's Spotify Premium account, which the admin authorizes on
 ### 5.4 Playing the jukebox
 - Any logged-in member can open the jukebox page and press **Play**, at any time, while the jukebox switch is `enabled`. The page registers itself as a Spotify playback device on the admin's account.
 - The jukebox only plays picks from the **latest week**, regardless of who presses Play.
-- **Play from `idle` or `interrupted`:** if someone held the aux on a song from the current week, that song resumes at its last position. Otherwise the app picks a random, not-yet-played song. It also picks one if the last song had finished or its pick was removed.
-- A song is marked played when it starts. When every song of the week has played, the marks are cleared and picking starts over.
-- Shortly before a song ends, the app picks the next song and queues it, so playback continues without gaps.
+- **Play from `idle` or `interrupted`:** if someone held the aux on a song from the current week, that song resumes at its last position. Otherwise the first song in the playlist plays.
+- **Choosing a song:** a member can play any song in the current week's playlist. It starts from the beginning. While someone else is listening, this needs a takeover first (§5.5.1), and then the chosen song plays instead of the current one.
+- **Next song:** when a song ends or is skipped, the next one in the playlist plays. After the last song it starts again from the first. Songs added meanwhile join at the end. If the current pick was removed, the first song plays next.
+- When a song ends, the app starts the next song in the playlist, with a short gap. It is not queued ahead: Spotify cannot take a queued song back when the playlist changes or a member chooses another song.
 - Audio plays in the browser of the member who is listening. Spotify allows one active stream per account, so only one member is the **active listener** at a time.
 - Only the active listener can Pause/Stop and Skip. Anyone else must take over first. Stop makes the jukebox `idle`.
 - A paused listener keeps the aux for 5 minutes. After that the jukebox becomes `idle`.
-- The admin has an **Enable/Disable** button for the jukebox. On Disable, the active session stops immediately, Play is refused for every member (the backend rejects it, not only the UI), and members see "Jukebox disabled by admin". Disabling also resets playback to `idle`, forgets the current song and position, and clears the played marks of the current week. Play works again only after the admin enables it.
+- The admin has an **Enable/Disable** button for the jukebox. On Disable, the active session stops immediately, Play is refused for every member (the backend rejects it, not only the UI), and members see "Jukebox disabled by admin". Disabling also resets playback to `idle` and forgets the current song and position. Play works again only after the admin enables it.
 
 ### 5.5 Now playing
 - Members see the current song, its cover, who picked it, and progress.
@@ -83,7 +85,7 @@ Playback uses the admin's Spotify Premium account, which the admin authorizes on
 ### 5.5.1 Taking over the stream
 - If nobody is listening, Play just starts. No prompt.
 - If another member is listening, pressing Play shows a prompt: "Linh is vibing to the jukebox right now. Steal the aux?" with the buttons **Steal it 😈** and **Nah, let them vibe**.
-- On confirm, the app transfers playback to the new member's browser. The **current song continues at its current position**; it is not restarted or replaced by a new random song.
+- On confirm, the app transfers playback to the new member's browser. The **current song continues at its current position**; it is not restarted or replaced by another song.
 - The previous listener cannot refuse. Their page shows "Minh stole the aux. Your music has left the building." with a **Steal it back** button, which uses the same prompt flow.
 - The backend enforces this: a Play request while another member is listening is rejected unless it explicitly confirms a takeover. The prompt is not the only guard.
 - A listener with no heartbeat for about 30 seconds (tab closed, laptop asleep) is treated as idle, so nobody is asked to confirm against a dead session.
@@ -118,7 +120,7 @@ While nobody holds the aux or the jukebox is `disabled`, the app does not check 
 |---|---|
 | Song catalog search | Spotify |
 | Audio streaming to the jukebox page | Spotify (Web Playback SDK) |
-| Weeks, picks, members, randomness, played tracking | App |
+| Weeks, picks, members, playlist order | App |
 | Deciding what plays next | App |
 
 ### 6.2 Authorization
@@ -184,7 +186,7 @@ Jukebox page ───────┘ (device id, token)                     ▼
 | `invites` | id, token_hash, created_by, created_at, expires_at, used_at, used_by, revoked_at |
 | `weeks` | id, title, description, started_at, started_by (the current week is the one with the latest `started_at`) |
 | `week_images` | id, week_id, image_url, caption, position |
-| `picks` | id, week_id, member_id, track_uri, isrc, title, artists, album, image_url, duration_ms, added_at, played_at |
+| `picks` | id, week_id, member_id, track_uri, isrc, title, artists, album, image_url, duration_ms, added_at, played_at (unused since random play was dropped) |
 | `password_resets` | id, member_id, token_hash, created_by, created_at, expires_at, used_at, revoked_at |
 | `spotify_connection` | id (always 1), refresh_token_encrypted, authorized_at, expires_at |
 | `jukebox_state` | id (always 1), enabled (admin switch), playback_status (idle/playing/paused/interrupted), active_member_id, device_id, current_track_uri, last_position_ms, next_track_uri, paused_at, last_heartbeat_at, updated_at |
@@ -213,8 +215,8 @@ Jukebox page ───────┘ (device id, token)                     ▼
 1b. ~~Takeover between members~~ Decided: the new member confirms a prompt, and the old listener cannot refuse (§5.5.1).
 1c. ~~Where audio plays~~ Decided: in the active listener's browser (§5.4).
 1d. **Heartbeat timeout**: is about 30 seconds the right time before an unresponsive listener is treated as idle?
-2. **Random strategy**: uniform over all picks, or pick a random member first so each member gets a fair share?
-3. ~~End of playlist~~ Decided: clear the played marks and start over (§5.4).
+2. ~~Random strategy~~ Decided: no random play. Members choose any song, then the playlist continues in the order songs were added (§5.4).
+3. ~~End of playlist~~ Decided: start again from the first song (§5.4).
 4. **Pick limits**: maximum picks per member per week? (Decided: a song can be added only once per week.)
 5. ~~Takeover behavior~~ Decided: an outside takeover sets `interrupted` (§5.6).
 6. ~~Backend hosting and database~~ Decided: a DigitalOcean Droplet with SQLite.

@@ -1,6 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { addPick, getWeek, removePick, searchTracks, type Track, type Week, type WeekSummary } from './api'
 import DeleteWeek from './DeleteWeek'
+import { PauseIcon, PlayIcon } from './icons'
+import { play, usePlayer } from './playback'
+
+const ADDED = new Intl.DateTimeFormat(undefined, {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
 
 type Props = {
   weeks: WeekSummary[] | undefined
@@ -36,6 +46,7 @@ function Songs({ weeks, current, isHost, onChange }: Props) {
   const [deleting, setDeleting] = useState<Week | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const player = usePlayer()
   const wanted = query.trim()
   const searching = wanted.length >= 2
 
@@ -79,6 +90,12 @@ function Songs({ weeks, current, isHost, onChange }: Props) {
     }
     getWeek(id).then(setPast, (failure: Error) => setError(failure.message))
   }
+
+  // Someone else is listening, or this page cannot play.
+  const { playback } = player
+  const cannotPlay =
+    !player.active && (!!player.blocked || (!!playback && playback.status !== 'idle' && !playback.mine))
+  const removable = !past && !!current?.picks.some((pick) => pick.mine || isHost)
 
   let heading = 'This week’s picks'
   if (searching) heading = 'Search results'
@@ -135,23 +152,71 @@ function Songs({ weeks, current, isHost, onChange }: Props) {
                 {weeks && !shown && 'No week yet. The host starts the first one.'}
                 {shown && shown.picks.length === 0 && 'No picks yet.'}
               </p>
-              <ul className="tracks">
-                {shown?.picks.map((pick) => (
-                  <Row key={pick.id} track={pick}>
-                    <small className="by">Picked by {pick.pickedBy}</small>
-                    {!past && (pick.mine || isHost) && (
-                      <button
-                        className="pill ghost"
-                        aria-label={`Remove ${pick.title}`}
-                        disabled={busy}
-                        onClick={() => change(() => removePick(pick.id))}
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </Row>
-                ))}
-              </ul>
+              {shown && shown.picks.length > 0 && (
+                <div className={removable ? 'picks' : 'picks fixed'}>
+                  <div className="head" aria-hidden="true">
+                    <span>Song</span>
+                    <span>Picked by</span>
+                    <span>Added</span>
+                  </div>
+                  <ul className="tracks">
+                    {shown.picks.map((pick) => {
+                      const on = !past && player.active && player.song?.uri === pick.uri
+                      const cover = pick.imageUrl ? (
+                        <img src={pick.imageUrl} alt="" width={44} height={44} />
+                      ) : (
+                        <span className="cover" />
+                      )
+                      return (
+                        <li key={pick.id} aria-current={on || undefined}>
+                          {past ? (
+                            <div className="song">
+                              {cover}
+                              <div>
+                                <a href={pick.url} target="_blank" rel="noreferrer">
+                                  {pick.title}
+                                </a>
+                                <small>{pick.artists}</small>
+                              </div>
+                            </div>
+                          ) : (
+                            <button
+                              className="song"
+                              aria-label={`${on && !player.paused ? 'Pause' : 'Play'} ${pick.title}`}
+                              disabled={cannotPlay || player.busy}
+                              onClick={() => play(pick)}
+                            >
+                              <span className="art">
+                                {cover}
+                                {!cannotPlay && <i>{on && !player.paused ? <PauseIcon /> : <PlayIcon />}</i>}
+                              </span>
+                              <span>
+                                <strong>
+                                  {on && <span className="dot" />}
+                                  {pick.title}
+                                </strong>
+                                <small>{pick.artists}</small>
+                              </span>
+                            </button>
+                          )}
+                          <b>{pick.pickedBy}</b>
+                          <time dateTime={pick.addedAt}>{ADDED.format(new Date(pick.addedAt))}</time>
+                          {!past && (pick.mine || isHost) && (
+                            <button
+                              className="remove"
+                              aria-label={`Remove ${pick.title}`}
+                              disabled={busy}
+                              onClick={() => change(() => removePick(pick.id))}
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              )}
             </>
           )}
         </div>

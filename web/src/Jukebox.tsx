@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getWeek, listWeeks, type Member, type Week, type WeekSummary } from './api'
+import Player from './Player'
+import { connect } from './playback'
 import Songs from './Songs'
 import './jukebox.css'
 
@@ -7,7 +9,6 @@ type Props = { member: Member; onHost: () => void; onLogOut: () => void }
 
 /**
  * The main page (design task 01): the jukebox on the left, songs on the right.
- * Playback is not built, so the left side says so.
  */
 function Jukebox({ member, onHost, onLogOut }: Props) {
   // undefined while loading; newest first.
@@ -29,6 +30,7 @@ function Jukebox({ member, onHost, onLogOut }: Props) {
 
   useEffect(() => {
     void load()
+    connect()
   }, [load])
 
   return (
@@ -59,10 +61,7 @@ function Jukebox({ member, onHost, onLogOut }: Props) {
         )}
         {weeks && !current && <h1>No week yet</h1>}
         {error && <p role="alert">{error}</p>}
-        <div className="now">
-          <p className="lead">The jukebox is not playing yet.</p>
-          <p>Playback is still to be built.</p>
-        </div>
+        {weeks && <Player empty={!current?.picks.length} />}
       </section>
       <Songs weeks={weeks} current={current} isHost={member.role === 'host'} onChange={load} />
     </main>

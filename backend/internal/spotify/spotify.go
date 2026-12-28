@@ -21,6 +21,10 @@ var (
 	ErrUnauthorized = errors.New("spotify: access token refused")
 	// ErrBusy means Spotify's rate limit was hit.
 	ErrBusy = errors.New("spotify: rate limited")
+	// ErrNoDevice means the player page is not known to Spotify (yet).
+	ErrNoDevice = errors.New("spotify: device not found")
+	// ErrRefused means Spotify forbids playback, usually without Premium.
+	ErrRefused = errors.New("spotify: playback refused")
 )
 
 // Scopes cover search and playback, so the host connects only once (spec 6.2).
@@ -165,6 +169,48 @@ func (c Client) Search(ctx context.Context, accessToken, query string) ([]Track,
 		return nil, fmt.Errorf("spotify: search answer: %w", err)
 	}
 	return collapse(body.Tracks.Items), nil
+}
+
+// Play starts one track on a device. Playback stops when the track ends.
+func (c Client) Play(ctx context.Context, accessToken, device, uri string, positionMS int64) error {
+	body, err := json.Marshal(map[string]any{"uris": []string{uri}, "position_ms": positionMS})
+	if err != nil {
+		return err
+	}
+	return c.player(ctx, accessToken, "play", url.Values{"device_id": {device}}, string(body))
+}
+
+// RepeatOff stops the account's own repeat setting from looping a track.
+func (c Client) RepeatOff(ctx context.Context, accessToken, device string) error {
+	return c.player(ctx, accessToken, "repeat", url.Values{"device_id": {device}, "state": {"off"}}, "")
+}
+
+func (c Client) player(ctx context.Context, accessToken, action string, q url.Values, body string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut,
+		c.api()+"/v1/me/player/"+action+"?"+q.Encode(), strings.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+accessToken)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := httpClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	switch {
+	case res.StatusCode < 300:
+		return nil
+	case res.StatusCode == http.StatusUnauthorized:
+		return ErrUnauthorized
+	case res.StatusCode == http.StatusForbidden:
+		return ErrRefused
+	case res.StatusCode == http.StatusNotFound:
+		return ErrNoDevice
+	case res.StatusCode == http.StatusTooManyRequests:
+		return ErrBusy
+	}
+	return fmt.Errorf("spotify: %s answered %d", action, res.StatusCode)
 }
 
 type item struct {
