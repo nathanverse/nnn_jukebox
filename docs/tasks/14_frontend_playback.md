@@ -6,15 +6,15 @@ Context: the API is task 13. The left side of the jukebox page is a placeholder 
 Description: play songs in the member's browser, from the song they choose, and show when each song was added.
 
 ## What to do
-- [ ] **Mock and approval:** song list with the added column and play buttons, and the player when idle, playing, paused, in use by someone else, and in error
-- [ ] **Added column:** the date and time each song was added, in the member's local time, oldest first
-- [ ] **Play a song:** a play control on every song of the current week; past weeks have none. The playing song is marked in the list
-- [ ] **Player:** Spotify Web Playback SDK in the page. Cover, title, artists, who picked it, progress, and Play, Pause and Skip
-- [ ] **Play with no song chosen:** resumes the last song, or starts from the first
-- [ ] **Heartbeat:** report to the backend while the page is the listener
-- [ ] **Messages:** no songs yet, someone else is listening, Spotify not connected, browser not supported
-- [ ] **Spotify attribution** next to the player (spec 6.4)
-- [ ] **Release page:** move playback to what works, and drop "ngẫu nhiên" (random order)
+- [x] **Mock and approval:** song list with the added column and play buttons, and the player when idle, playing, paused, in use by someone else, and in error
+- [x] **Added column:** the date and time each song was added, in the member's local time, oldest first
+- [x] **Play a song:** a play control on every song of the current week; past weeks have none. The playing song is marked in the list
+- [x] **Player:** Spotify Web Playback SDK in the page. Cover, title, artists, who picked it, progress, and Play, Pause and Skip
+- [x] **Play with no song chosen:** resumes the last song, or starts from the first
+- [x] **Heartbeat:** report to the backend while the page is the listener
+- [x] **Messages:** no songs yet, someone else is listening, Spotify not connected, browser not supported
+- [x] **Spotify attribution** next to the player (spec 6.4)
+- [x] **Release page:** move playback to what works, and drop "ngẫu nhiên" (random order)
 
 Out of scope: takeover prompt, live now playing on other members' screens, the host's enable/disable switch, sorting by other columns.
 

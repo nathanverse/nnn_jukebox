@@ -37,14 +37,24 @@ const MESSAGES: Record<string, string> = {
   already_added: 'That song is already in this week.',
   search_again: 'Search for the song again, then add it.',
   not_found: 'That is no longer there.',
+  aux_taken: 'Someone else is listening. You can play when they stop.',
+  not_listener: 'Your turn ended. Press Play to start again.',
+  no_songs: 'There are no songs to play yet.',
+  no_device: 'Spotify cannot find this page. Wait a moment, then try again.',
+  spotify_refused: 'Spotify refused to play. The host’s account needs Premium.',
+  sdk_failed: 'The Spotify player did not load. Reload the page.',
+  autoplay: 'The browser blocked the sound. Press Play.',
+  moved: 'Spotify is now playing somewhere else.',
 }
 
 export class ApiError extends Error {
   status: number
+  code: string
 
   constructor(status: number, code: string) {
     super(MESSAGES[code] ?? 'Something went wrong. Try again.')
     this.status = status
+    this.code = code
   }
 }
 
@@ -155,7 +165,7 @@ export const searchTracks = (query: string) =>
 
 export type WeekSummary = { id: number; number: number; title: string; description: string; startedAt: string }
 
-export type Pick = Track & { id: number; pickedBy: string; mine: boolean }
+export type Pick = Track & { id: number; pickedBy: string; addedAt: string; mine: boolean }
 
 export type Week = WeekSummary & { picks: Pick[] }
 
@@ -174,3 +184,26 @@ export const deleteWeek = (id: number) => authed<void>(`/weeks/${id}/delete`, {}
 export const addPick = (uri: string) => authed<void>('/picks', { uri })
 
 export const removePick = (id: number) => authed<void>(`/picks/${id}/remove`, {})
+
+/** What the jukebox is doing, for every member. */
+export type Playback = {
+  status: 'idle' | 'playing' | 'paused'
+  listener?: string
+  mine: boolean
+  song?: Pick
+  positionMs: number
+}
+
+export const getPlayback = () => authed<Playback>('/playback')
+
+export const playbackToken = () => authed<{ accessToken: string }>('/playback/token', {})
+
+/** Without a song: resumes the last one, or starts the first. */
+export const startPlayback = (deviceId: string, pickId?: number) =>
+  authed<Playback>('/playback/play', { deviceId, pickId })
+
+/** Plays the song after `uri`, unless that is no longer the current one. */
+export const skipSong = (deviceId: string, uri: string) => authed<Playback>('/playback/skip', { deviceId, uri })
+
+export const reportPlayback = (deviceId: string, uri: string, positionMs: number, paused: boolean) =>
+  authed<void>('/playback/report', { deviceId, uri, positionMs, paused })

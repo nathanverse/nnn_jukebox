@@ -4,7 +4,7 @@ As of 2026-12-28. This is a snapshot; the code and `docs/spec-v1.md` win if they
 
 ## Summary
 
-Members can register, log in, search Spotify and add songs to the current week on the live site. Playback is not built.
+Members can register, log in, search Spotify and add songs to the current week on the live site. Playback is built but not deployed, and has not been tried against the real Spotify.
 
 ## Live
 
@@ -23,7 +23,9 @@ Members can register, log in, search Spotify and add songs to the current week o
 - Weeks: the host starts and edits them; past weeks are read-only.
 - Deleting a week: a host deletes any week and its songs for good after typing `Delete`. Deleting the current week makes the previous one current again, and later weeks are renumbered.
 - Picks: members add songs from search and remove their own; a host removes any. A song appears once per week.
-- Web pages: `/` (jukebox layout: week, songs, history; the player is a placeholder), `/host` (week, Spotify, invites), `/register#<token>`, `/spotify/callback`, `/releases` (public feature list in Vietnamese). The design mock-up is at `/prototype.html`.
+- Playback (not deployed yet): a member plays any song of the current week, then the list continues in the order added and starts over after the last. One listener at a time; 30 seconds without a report or a 5 minute pause frees the jukebox. The listener's browser plays the music (Spotify Web Playback SDK, `web/src/playback.ts`) and tells the backend when a song ends, so there is a short gap between songs.
+- The song list shows when each song was added.
+- Web pages: `/` (jukebox: week, player, songs, history), `/host` (week, Spotify, invites), `/register#<token>`, `/spotify/callback`, `/releases` (public feature list in Vietnamese). The design mock-up is at `/prototype.html`.
 
 ## API
 
@@ -32,13 +34,13 @@ Members can register, log in, search Spotify and add songs to the current week o
 | `GET /healthz`, `GET /version` | anyone |
 | `POST /auth/login`, `POST /auth/refresh` | anyone |
 | `POST /invites/check`, `POST /auth/register` | holder of an invite link |
-| `GET /auth/me`, `GET /search`, `GET /weeks`, `GET /weeks/{id}`, `POST /picks`, `POST /picks/{id}/remove` | signed in |
+| `GET /auth/me`, `GET /search`, `GET /weeks`, `GET /weeks/{id}`, `POST /picks`, `POST /picks/{id}/remove`, `GET /playback`, `POST /playback/token`, `POST /playback/play`, `POST /playback/skip`, `POST /playback/report` | signed in |
 | `POST /invites`, `POST /weeks`, `POST /weeks/current`, `POST /weeks/{id}/delete`, `GET /spotify`, `POST /spotify/connect`, `POST /spotify/callback` | host |
 
 ## Next
 
-1. Playback: play any song of the current week, then the next in the order added, with Play, Pause and Skip (spec 5.4). Tasks `docs/tasks/13_backend_playback.md`, then `docs/tasks/14_frontend_playback.md`.
-2. One active listener: takeover, now playing on every member's screen, outside takeover (spec 5.5 and 5.6).
+1. Deploy playback, backend before web, and have the owner confirm on the live site that songs play and follow each other.
+2. One active listener: takeover, live now playing on every member's screen (today it refreshes every 10 seconds), outside takeover (spec 5.5 and 5.6).
 3. The host's enable/disable switch.
 
 Later: week images (storage and limits undecided, open question 1a), password reset, promoting a member to host.
@@ -62,7 +64,7 @@ Secrets are sops-encrypted in `backend/env/secrets/` (`JWT_SECRET`, `SPOTIFY_CLI
 ## Known gaps
 
 - The app's fonts have no Vietnamese letters, so names and week titles in Vietnamese fall back to another typeface. Only `/releases` uses a font that has them.
-- `/releases` is written by hand (`web/src/Releases.tsx`); update it when a feature ships. It still promises random order; task 14 corrects it.
+- `/releases` is written by hand (`web/src/Releases.tsx`); update it when a feature ships.
 - Login cannot be tried on the staging preview: the backend accepts only `https://nhomnhacnheo.fans`. Spec 9.2 says preview URLs are allowed too.
 - Signed-in sessions cannot be revoked. This was accepted for now.
 - Database backups are taken only before a migration, as far as this repository shows.

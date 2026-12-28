@@ -6,13 +6,13 @@ const DONE = [
   ['Kết nối Spotify', 'Chủ phòng kết nối một lần cho cả nhóm, dùng được 6 tháng. Thành viên không cần tài khoản Spotify.'],
   ['Chủ đề mỗi tuần', 'Chủ phòng mở tuần mới với tên chủ đề và mô tả.'],
   ['Tìm và chọn bài hát', 'Tìm bài trên Spotify rồi thêm vào tuần này. Ai chọn bài nào đều hiện tên.'],
+  ['Phát nhạc', 'Bấm vào bài bất kỳ của tuần này để nghe. Hết bài, danh sách phát tiếp theo thứ tự được thêm vào.'],
   ['Xem lại các tuần trước', 'Danh sách bài của từng tuần được lưu lại.'],
   ['Xóa tuần', 'Chủ phòng có thể xóa hẳn một tuần cùng các bài hát, sau khi gõ chữ xác nhận.'],
 ]
 
 // In the order they are planned.
 const NEXT = [
-  ['Phát nhạc', 'Phát, tạm dừng, chuyển bài theo thứ tự ngẫu nhiên. Thấy bài đang phát và người chọn.'],
   ['Chuyền quyền nghe', 'Mọi người thấy ai đang nghe. Muốn giành quyền nghe phải xác nhận trước.'],
   ['Bật và tắt jukebox', 'Chủ phòng có thể tạm khóa việc phát nhạc.'],
 ]
@@ -25,7 +25,7 @@ function Releases() {
     <main className="releases" lang="vi">
       <h1>Jukebox có gì?</h1>
       <p className="lead">Ứng dụng nghe nhạc chung cho buổi gặp hằng tuần của ban nhạc.</p>
-      <p className="updated">Cập nhật ngày 23/12/2026</p>
+      <p className="updated">Cập nhật ngày 28/12/2026</p>
       <div className="cols">
         <section>
           <h2>Đã dùng được</h2>

@@ -71,7 +71,7 @@ Playback uses the admin's Spotify Premium account, which the admin authorizes on
 - **Play from `idle` or `interrupted`:** if someone held the aux on a song from the current week, that song resumes at its last position. Otherwise the first song in the playlist plays.
 - **Choosing a song:** a member can play any song in the current week's playlist. It starts from the beginning. While someone else is listening, this needs a takeover first (§5.5.1), and then the chosen song plays instead of the current one.
 - **Next song:** when a song ends or is skipped, the next one in the playlist plays. After the last song it starts again from the first. Songs added meanwhile join at the end. If the current pick was removed, the first song plays next.
-- Shortly before a song ends, the app queues the next song in the playlist, so playback continues without gaps.
+- When a song ends, the app starts the next song in the playlist, with a short gap. It is not queued ahead: Spotify cannot take a queued song back when the playlist changes or a member chooses another song.
 - Audio plays in the browser of the member who is listening. Spotify allows one active stream per account, so only one member is the **active listener** at a time.
 - Only the active listener can Pause/Stop and Skip. Anyone else must take over first. Stop makes the jukebox `idle`.
 - A paused listener keeps the aux for 5 minutes. After that the jukebox becomes `idle`.
