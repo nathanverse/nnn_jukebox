@@ -18,7 +18,7 @@ Read the file for the target the user named. If it is unclear which target, ask.
 ## Rules
 
 - A run deploys the **remote** `main` (or an existing tag), never local files. Say so when local work is uncommitted or unpushed.
-- Never skip an approval. Web: the user approves each workflow start in this chat, then the run also waits for the `prod` environment in GitHub. Backend and database: the user approves the `prod` deployment in GitHub; you cannot and must not approve it.
+- Never skip an approval. The web promote, the backend and the database wait for the owner's approval of the `prod` environment in GitHub; you cannot and must not approve it. Web staging needs no approval.
 - Never retry, re-run or cancel a failed run on your own. Report and stop.
 - Never print secrets, env values, `SOPS_AGE_KEY` or `DEPLOY_SSH_KEY`.
 - The "Never" section in `CLAUDE.md` always applies.
@@ -57,10 +57,10 @@ gh run watch <run-id> --exit-status --interval 10
 
 **Notify the owner**
 
-Every time a run or a next step needs the owner's approval, notify them without waiting to see whether they are away: a run waiting on the `prod` environment in GitHub, or a web step waiting for approval in this chat.
+Every time a run or a next step needs the owner's approval, notify them without waiting to see whether they are away. That is a run waiting on the `prod` environment in GitHub.
 
 ```bash
-gh workflow run notify-owner.yml --ref main -f message="<what you need>" -f link="<run or session URL>"
+gh workflow run notify-owner.yml --ref main -f message="<what you need>" -f link="<run URL>"
 ```
 
 The repository is public: no secrets or private details. Then say the same thing in the chat.

@@ -6,7 +6,7 @@ Workflows (run on GitHub, need `gh` authenticated):
 
 Staging deploys the **remote** `main`, not local files. Local-only work is not deployed.
 
-Never run a workflow without explicit user approval for that step, given in this chat. Both web workflows also use the `prod` environment (it holds the Cloudflare secrets), so each run then waits for the owner to approve it in GitHub. You cannot approve it.
+A request to deploy the web covers the whole flow: check, stage, verify, promote. Do not ask in chat between the steps. Staging runs without approval (`staging` environment). The promote run waits for the owner to approve the `prod` environment in GitHub; you cannot approve it. If the user asked only to stage, stop after step 2.
 
 Start runs, find the run id, watch in the background and report failures with the common steps in `SKILL.md`.
 
@@ -26,15 +26,11 @@ Run and collect findings:
 3. Quick suspect scan in `web/` (exclude `node_modules`, `dist`): committed `.env*` files or obvious secrets, leftover `console.log`/`debugger`, `TODO`/`FIXME` in changed files (`git diff origin/main --name-only -- web`).
 4. `gh auth status` works; otherwise stop and tell user.
 
-Report: a short pass/suspect list. Then ask the user:
-- Approve staging deploy? 
-- Which bump: patch (default), minor, or major? Show the current latest SemVer tag (`git tag -l 'v*.*.*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1`) and what the next tag would be.
+Report a short pass/suspect list, the bump (patch unless the user named another) and the next tag. The latest tag is `git tag -l 'v*.*.*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1`.
 
-Stop until the user approves. If checks failed hard (build fails), recommend not deploying and wait for the user's decision.
+Go on to step 2 when all checks pass. If a check fails, or uncommitted or unmerged work in `web/` would be left out, stop and ask the user.
 
-## Step 2: stage and wait
-
-After approval:
+## Step 2: stage and verify
 
 ```bash
 BEFORE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -54,28 +50,26 @@ Wait for completion with a blocking watch, run in the **background** (Bash `run_
 gh run watch <run-id> --exit-status --interval 10
 ```
 
-A few seconds after the start, check the run once: `gh run view <run-id> --json status --jq .status`. If it is `waiting`, notify the owner (common steps) and give them the run link. Do the same for the promote run.
-
 Do not poll in a loop. Wait for the background notification.
 
 On finish:
-- **Success**: get the tag and URLs.
+- **Success**: the run also checked that the preview serves the new build. Confirm that the staged commit is the `origin/main` you checked (`gh run view <run-id> --json headSha --jq .headSha`), then get the tag and URLs.
   - Tag: `git fetch --tags -q && git tag -l 'v*.*.*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1` (cross-check with `gh run view <run-id> --log | grep "Staged"`).
-  - Preview URL: `gh run view <run-id> --log | grep -oE 'https://[a-z0-9.-]+\.pages\.dev' | sort -u`. The unique per-deploy URL appears in the Wrangler output ("Deployment complete"). The stable staging alias is normally `https://staging.jukebox.pages.dev`.
-  - Report tag + URLs.
+  - Preview URL: `gh run view <run-id> --log | grep -oE 'https://[a-z0-9.-]+\.pages\.dev' | sort -u`. The unique per-deploy URL appears in the Wrangler output ("Deployment complete"). The stable staging alias is normally `https://staging.jukebox-6xr.pages.dev`.
+  - Report tag + URLs and go on to step 3.
 - **Failure**: `gh run view <run-id> --log-failed | tail -40`. Report the failing step and the error message. Include the run URL (`gh run view <run-id> --json url --jq .url`). Do not retry automatically. Stop.
 
 ## Step 3: promote to production
 
-After a successful stage, ask: "Promote `<tag>` to production?" Wait for explicit approval.
-
-If approved, use the exact tag that was just staged (not a new bump):
+Start it as soon as staging is verified, with the exact tag that was just staged (not a new bump). Never promote after a failed stage.
 
 ```bash
 BEFORE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 gh workflow run promote-web.yml -f tag=<tag>
 ```
 
-Find the run id the same way (filter by `--workflow promote-web.yml`), then `gh run watch <run-id> --exit-status` in the background. Report success with the production URL (`https://jukebox.pages.dev`, plus any unique URL found in the logs) or the failure message from `--log-failed`.
+Find the run id the same way (filter by `--workflow promote-web.yml`). A few seconds later check it once with `gh run view <run-id> --json status --jq .status`. If it is `waiting`, notify the owner (common steps) and give them the run link and the preview URL. Then watch it in the background with `gh run watch <run-id> --exit-status`.
 
-If the user declines, stop and remind them the tag stays staged and can be promoted later by running the promote workflow with that tag.
+Report success with the live URL (`https://nhomnhacnheo.fans`, plus any unique URL found in the logs) or the failure message from `--log-failed`.
+
+If the owner rejects the run, nothing changes on the live site. The tag stays staged and can be promoted later by running the promote workflow with it.
