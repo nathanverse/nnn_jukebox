@@ -59,7 +59,32 @@ type pick struct {
 	ImageURL string `json:"imageUrl,omitempty"`
 	URL      string `json:"url"`
 	PickedBy string `json:"pickedBy"`
+	AddedAt  string `json:"addedAt"`
 	Mine     bool   `json:"mine"`
+}
+
+// picksQuery takes the member's ID, then the week's. A week plays in this order.
+const picksQuery = `SELECT p.id, p.track_uri, p.title, p.artists, p.album, coalesce(p.image_url, ''),
+		m.display_name, p.added_at, m.id = ?
+	FROM picks p JOIN members m ON m.id = p.member_id
+	WHERE p.week_id = ? ORDER BY p.added_at, p.id`
+
+func (s *server) weekPicks(ctx context.Context, m member, weekID int64) ([]pick, error) {
+	rows, err := s.db.QueryContext(ctx, picksQuery, m.ID, weekID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	picks := []pick{}
+	for rows.Next() {
+		var p pick
+		if err := rows.Scan(&p.ID, &p.URI, &p.Title, &p.Artists, &p.Album, &p.ImageURL, &p.PickedBy, &p.AddedAt, &p.Mine); err != nil {
+			return nil, err
+		}
+		p.URL = "https://open.spotify.com/track/" + strings.TrimPrefix(p.URI, "spotify:track:")
+		picks = append(picks, p)
+	}
+	return picks, rows.Err()
 }
 
 // Newest first. A week's number is its place in start order.
@@ -113,26 +138,7 @@ func (s *server) getWeek(w http.ResponseWriter, r *http.Request, m member) {
 		internal(w, err)
 		return
 	}
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT p.id, p.track_uri, p.title, p.artists, p.album, coalesce(p.image_url, ''), m.display_name, m.id = ?
-		 FROM picks p JOIN members m ON m.id = p.member_id
-		 WHERE p.week_id = ? ORDER BY p.added_at, p.id`, m.ID, id)
-	if err != nil {
-		internal(w, err)
-		return
-	}
-	defer rows.Close()
-	out.Picks = []pick{}
-	for rows.Next() {
-		var p pick
-		if err := rows.Scan(&p.ID, &p.URI, &p.Title, &p.Artists, &p.Album, &p.ImageURL, &p.PickedBy, &p.Mine); err != nil {
-			internal(w, err)
-			return
-		}
-		p.URL = "https://open.spotify.com/track/" + strings.TrimPrefix(p.URI, "spotify:track:")
-		out.Picks = append(out.Picks, p)
-	}
-	if err := rows.Err(); err != nil {
+	if out.Picks, err = s.weekPicks(ctx, m, id); err != nil {
 		internal(w, err)
 		return
 	}

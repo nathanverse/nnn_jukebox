@@ -251,31 +251,51 @@ func (s *server) search(w http.ResponseWriter, r *http.Request, m member) {
 		return
 	}
 	tracks, err := s.searchSpotify(r.Context(), query)
+	if err != nil {
+		failSpotify(w, "search", err)
+		return
+	}
+	s.found.remember(tracks)
+	reply(w, http.StatusOK, map[string]any{"tracks": tracks})
+}
+
+func (s *server) searchSpotify(ctx context.Context, query string) (tracks []spotify.Track, err error) {
+	err = s.withAccess(ctx, func(token string) error {
+		tracks, err = s.spotify.client.Search(ctx, token, query)
+		return err
+	})
+	return tracks, err
+}
+
+// withAccess runs call with an access token, once more with a new one if
+// Spotify refuses the first.
+func (s *server) withAccess(ctx context.Context, call func(token string) error) error {
+	token, err := s.accessToken(ctx, "")
+	if err != nil {
+		return err
+	}
+	if err = call(token); !errors.Is(err, spotify.ErrUnauthorized) {
+		return err
+	}
+	if token, err = s.accessToken(ctx, token); err != nil {
+		return err
+	}
+	return call(token)
+}
+
+// failSpotify answers for an error from withAccess.
+func failSpotify(w http.ResponseWriter, action string, err error) {
 	switch {
 	case errors.Is(err, errNotConnected):
 		fail(w, http.StatusServiceUnavailable, "spotify_not_connected")
 	case errors.Is(err, spotify.ErrBusy):
 		fail(w, http.StatusServiceUnavailable, "spotify_busy")
-	case err != nil:
-		log.Printf("search: %v", err)
-		fail(w, http.StatusBadGateway, "spotify_failed")
+	case errors.Is(err, spotify.ErrNoDevice):
+		fail(w, http.StatusConflict, "no_device")
+	case errors.Is(err, spotify.ErrRefused):
+		fail(w, http.StatusConflict, "spotify_refused")
 	default:
-		s.found.remember(tracks)
-		reply(w, http.StatusOK, map[string]any{"tracks": tracks})
+		log.Printf("%s: %v", action, err)
+		fail(w, http.StatusBadGateway, "spotify_failed")
 	}
-}
-
-func (s *server) searchSpotify(ctx context.Context, query string) ([]spotify.Track, error) {
-	token, err := s.accessToken(ctx, "")
-	if err != nil {
-		return nil, err
-	}
-	tracks, err := s.spotify.client.Search(ctx, token, query)
-	if errors.Is(err, spotify.ErrUnauthorized) {
-		if token, err = s.accessToken(ctx, token); err != nil {
-			return nil, err
-		}
-		tracks, err = s.spotify.client.Search(ctx, token, query)
-	}
-	return tracks, err
 }

@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/nathanverse/nnn_jukebox/backend/internal/auth"
@@ -34,6 +35,8 @@ type server struct {
 	searches *limiter
 	spotify  *spotifyLink // nil when not configured
 	found    foundTracks
+	// playback lets one play, skip or report run at a time, Spotify call included.
+	playback sync.Mutex
 }
 
 // New returns the handler for every route.
@@ -83,6 +86,11 @@ func New(c Config) http.Handler {
 	mux.HandleFunc("POST /weeks/{id}/delete", s.signedIn(s.deleteWeek))
 	mux.HandleFunc("POST /picks", s.signedIn(s.addPick))
 	mux.HandleFunc("POST /picks/{id}/remove", s.signedIn(s.removePick))
+	mux.HandleFunc("GET /playback", s.signedIn(s.getPlayback))
+	mux.HandleFunc("POST /playback/token", s.signedIn(s.playbackToken))
+	mux.HandleFunc("POST /playback/play", s.signedIn(s.play))
+	mux.HandleFunc("POST /playback/skip", s.signedIn(s.skip))
+	mux.HandleFunc("POST /playback/report", s.signedIn(s.reportPlayback))
 
 	return cors(c.AllowedOrigin, mux)
 }

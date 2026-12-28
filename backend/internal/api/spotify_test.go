@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -18,6 +19,9 @@ type fakeSpotify struct {
 	revoked      bool
 	rejectAccess string
 	searchStatus int
+	playStatus   int
+	played       []string // "device uri position" of each play
+	repeatOff    int
 }
 
 func (f *fakeSpotify) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -45,6 +49,25 @@ func (f *fakeSpotify) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Header.Get("Authorization") == "Bearer "+f.rejectAccess {
 		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	switch r.URL.Path {
+	case "/v1/me/player/play":
+		if f.playStatus != 0 {
+			w.WriteHeader(f.playStatus)
+			return
+		}
+		var in struct {
+			URIs       []string `json:"uris"`
+			PositionMS int      `json:"position_ms"`
+		}
+		json.NewDecoder(r.Body).Decode(&in)
+		f.played = append(f.played, fmt.Sprintf("%s %s %d", r.FormValue("device_id"),
+			strings.TrimPrefix(strings.Join(in.URIs, ","), "spotify:track:"), in.PositionMS))
+		w.WriteHeader(http.StatusNoContent)
+		return
+	case "/v1/me/player/repeat":
+		f.repeatOff++
 		return
 	}
 	track := func(uri, isrc string, popularity int, playable bool) map[string]any {
