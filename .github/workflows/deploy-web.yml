@@ -23,8 +23,19 @@ permissions:
 jobs:
   stage:
     runs-on: ubuntu-latest
-    environment: prod # holds the Cloudflare secrets
+    environment: staging # holds the Cloudflare secrets, no approval
     steps:
+      # Before the tag, so a missing secret does not use up a version.
+      - name: Check the Cloudflare secrets
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ]; then
+            echo "The 'staging' environment lacks CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID"
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
         with:
           ref: main
@@ -71,6 +82,23 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Check that the preview serves this build
+        run: |
+          SCRIPT=$(grep -oE 'assets/index-[A-Za-z0-9_-]+\.js' web/dist/index.html | head -n1)
+          [ -n "$SCRIPT" ] || { echo "No script in dist/index.html"; exit 1; }
+          for _ in $(seq 12); do
+            if curl -fsS -m 10 "$STAGING_URL/" | grep -qF "$SCRIPT" &&
+               curl -fsS -m 10 "$STAGING_URL/$SCRIPT" | cmp -s - "web/dist/$SCRIPT"; then
+              echo "$STAGING_URL serves $SCRIPT"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "$STAGING_URL does not serve $SCRIPT"
+          exit 1
+        env:
+          STAGING_URL: https://staging.jukebox-6xr.pages.dev
 
       - name: Summary
         run: echo "Staged ${{ steps.tag.outputs.name }}. Promote with the 'Promote web (production)' workflow." >> "$GITHUB_STEP_SUMMARY"

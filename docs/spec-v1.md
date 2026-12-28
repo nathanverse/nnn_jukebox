@@ -197,11 +197,11 @@ Jukebox page ───────┘ (device id, token)                     ▼
 - GitHub Actions workflow, triggered manually:
   1. Build the React app.
   2. Deploy to Cloudflare Pages as a **preview**; the run shows the preview URL.
-  3. Wait for the host's approval (GitHub Environment `production` with a required reviewer).
+  3. Check that the preview serves the new build, then wait for the host's approval (GitHub Environment `prod` with a required reviewer). The preview itself needs no approval.
   4. Deploy the **same build** to production.
 - Cloudflare Pages project `jukebox` uses Direct Upload, with production branch `main`.
-- The Cloudflare API token has only **Cloudflare Pages: Edit**; it is stored as a GitHub secret with the account ID.
-- Previews are checked by hand; real Spotify playback is never tested in CI.
+- The Cloudflare API token has only **Cloudflare Pages: Edit**; it is stored with the account ID as a secret of the GitHub Environments `staging` and `prod`.
+- Real Spotify playback is never tested in CI.
 
 ### 9.2 Backend and domain
 - One custom domain on Cloudflare Registrar, e.g. `jukebox.<domain>` for the frontend and `api.<domain>` for the backend.

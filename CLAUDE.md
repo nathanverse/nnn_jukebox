@@ -4,7 +4,7 @@
 
 Web and backend deploys go through the `deploy` skill (`.claude/skills/deploy/`): it starts the GitHub Actions run, watches it and reports. Backend pipeline design: `docs/tasks/04_backend_deploy_pipeline.md`.
 
-The backend deploy stops at a GitHub approval (`prod` environment). Tell the owner when it is waiting (run link, tag, SHA) and ask them to approve in GitHub, web or mobile app. You cannot approve it.
+Web staging needs no approval: stage, verify, then start the promote without asking. The web promote and the backend deploy stop at a GitHub approval (`prod` environment). Tell the owner when it is waiting (run link, tag, SHA) and ask them to approve in GitHub, web or mobile app. You cannot approve it.
 
 ## Database migrations
 

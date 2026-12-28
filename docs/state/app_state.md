@@ -4,14 +4,14 @@ As of 2026-12-28. This is a snapshot; the code and `docs/spec-v1.md` win if they
 
 ## Summary
 
-Members can register, log in, search Spotify and add songs to the current week on the live site. Playback is built but not deployed, and has not been tried against the real Spotify.
+Members can register, log in, search Spotify and add songs to the current week on the live site. Playback is live; the owner has not yet confirmed that it plays.
 
 ## Live
 
 | Part | Version | Where |
 |---|---|---|
-| Web | `v0.1.5` | https://nhomnhacnheo.fans (Cloudflare Pages) |
-| Backend | `api-v0.1.6` | https://api.nhomnhacnheo.fans (DigitalOcean Droplet, Go behind Caddy) |
+| Web | `v0.1.6` | https://nhomnhacnheo.fans (Cloudflare Pages) |
+| Backend | `api-v0.1.7` | https://api.nhomnhacnheo.fans (DigitalOcean Droplet, Go behind Caddy) |
 | Database | migration 3 | SQLite, `/var/lib/jukebox/jukebox.db` |
 
 ## Implemented
@@ -23,7 +23,7 @@ Members can register, log in, search Spotify and add songs to the current week o
 - Weeks: the host starts and edits them; past weeks are read-only.
 - Deleting a week: a host deletes any week and its songs for good after typing `Delete`. Deleting the current week makes the previous one current again, and later weeks are renumbered.
 - Picks: members add songs from search and remove their own; a host removes any. A song appears once per week.
-- Playback (not deployed yet): a member plays any song of the current week, then the list continues in the order added and starts over after the last. One listener at a time; 30 seconds without a report or a 5 minute pause frees the jukebox. The listener's browser plays the music (Spotify Web Playback SDK, `web/src/playback.ts`) and tells the backend when a song ends, so there is a short gap between songs.
+- Playback: a member plays any song of the current week, then the list continues in the order added and starts over after the last. One listener at a time; 30 seconds without a report or a 5 minute pause frees the jukebox. The listener's browser plays the music (Spotify Web Playback SDK, `web/src/playback.ts`) and tells the backend when a song ends, so there is a short gap between songs.
 - The song list shows when each song was added.
 - Web pages: `/` (jukebox: week, player, songs, history), `/host` (week, Spotify, invites), `/register#<token>`, `/spotify/callback`, `/releases` (public feature list in Vietnamese). The design mock-up is at `/prototype.html`.
 
@@ -39,7 +39,7 @@ Members can register, log in, search Spotify and add songs to the current week o
 
 ## Next
 
-1. Deploy playback, backend before web, and have the owner confirm on the live site that songs play and follow each other.
+1. The owner confirms on the live site that songs play and follow each other.
 2. One active listener: takeover, live now playing on every member's screen (today it refreshes every 10 seconds), outside takeover (spec 5.5 and 5.6).
 3. The host's enable/disable switch.
 
@@ -53,7 +53,7 @@ GitHub Actions, described in `.claude/skills/deploy/`.
 
 | Target | How it ships | Approval |
 |---|---|---|
-| Web | `deploy-web.yml` (staging), then `promote-web.yml` | owner, in chat and in the GitHub `prod` environment |
+| Web | `deploy-web.yml` (staging), then `promote-web.yml` | staging: none; promote: owner, GitHub `prod` environment |
 | Backend | `deploy-backend.yml` | owner, GitHub `prod` environment |
 | Database | `migrate-db.yml`, backs the database up first | owner, GitHub `prod` environment |
 
