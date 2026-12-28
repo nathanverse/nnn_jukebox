@@ -1,6 +1,6 @@
 # App state
 
-As of 2026-12-23. This is a snapshot; the code and `docs/spec-v1.md` win if they disagree with it.
+As of 2026-12-28. This is a snapshot; the code and `docs/spec-v1.md` win if they disagree with it.
 
 ## Summary
 
@@ -10,8 +10,8 @@ Members can register, log in, search Spotify and add songs to the current week o
 
 | Part | Version | Where |
 |---|---|---|
-| Web | `v0.1.3` | https://nhomnhacnheo.fans (Cloudflare Pages) |
-| Backend | `api-v0.1.5` | https://api.nhomnhacnheo.fans (DigitalOcean Droplet, Go behind Caddy) |
+| Web | `v0.1.5` | https://nhomnhacnheo.fans (Cloudflare Pages) |
+| Backend | `api-v0.1.6` | https://api.nhomnhacnheo.fans (DigitalOcean Droplet, Go behind Caddy) |
 | Database | migration 3 | SQLite, `/var/lib/jukebox/jukebox.db` |
 
 ## Implemented
@@ -21,7 +21,7 @@ Members can register, log in, search Spotify and add songs to the current week o
 - Spotify connection (host only, lasts 6 months) and song search. The owner confirmed search works on the live site.
 - The owner confirmed weeks and adding songs work on the live site.
 - Weeks: the host starts and edits them; past weeks are read-only.
-- Deleting a week (not deployed yet; deploy the backend before the web): a host deletes any week and its songs for good after typing `Delete`. Deleting the current week makes the previous one current again, and later weeks are renumbered.
+- Deleting a week: a host deletes any week and its songs for good after typing `Delete`. Deleting the current week makes the previous one current again, and later weeks are renumbered.
 - Picks: members add songs from search and remove their own; a host removes any. A song appears once per week.
 - Web pages: `/` (jukebox layout: week, songs, history; the player is a placeholder), `/host` (week, Spotify, invites), `/register#<token>`, `/spotify/callback`, `/releases` (public feature list in Vietnamese). The design mock-up is at `/prototype.html`.
 
@@ -37,13 +37,13 @@ Members can register, log in, search Spotify and add songs to the current week o
 
 ## Next
 
-1. Playback: the Web Playback SDK on the jukebox page, random order, played marks, Play, Pause and Skip (spec 5.4).
-2. One active listener: takeover, heartbeat, now playing, outside takeover (spec 5.5 and 5.6).
+1. Playback: play any song of the current week, then the next in the order added, with Play, Pause and Skip (spec 5.4). Tasks `docs/tasks/13_backend_playback.md`, then `docs/tasks/14_frontend_playback.md`.
+2. One active listener: takeover, now playing on every member's screen, outside takeover (spec 5.5 and 5.6).
 3. The host's enable/disable switch.
 
 Later: week images (storage and limits undecided, open question 1a), password reset, promoting a member to host.
 
-Still to decide: heartbeat timeout (1d), random strategy (2), picks per member (4), reset link expiry (7).
+Still to decide: heartbeat timeout (1d), picks per member (4), reset link expiry (7).
 
 ## Delivery
 
@@ -62,7 +62,7 @@ Secrets are sops-encrypted in `backend/env/secrets/` (`JWT_SECRET`, `SPOTIFY_CLI
 ## Known gaps
 
 - The app's fonts have no Vietnamese letters, so names and week titles in Vietnamese fall back to another typeface. Only `/releases` uses a font that has them.
-- `/releases` is written by hand (`web/src/Releases.tsx`); update it when a feature ships.
+- `/releases` is written by hand (`web/src/Releases.tsx`); update it when a feature ships. It still promises random order; task 14 corrects it.
 - Login cannot be tried on the staging preview: the backend accepts only `https://nhomnhacnheo.fans`. Spec 9.2 says preview URLs are allowed too.
 - Signed-in sessions cannot be revoked. This was accepted for now.
 - Database backups are taken only before a migration, as far as this repository shows.

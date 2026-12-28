@@ -13,7 +13,7 @@ Existing codebase: React + Vite (TypeScript) frontend in `web/`, static build de
 Band members (roughly 5–15, invited one by one) who meet weekly. They use the app on desktop browsers, during the meetup and between meetups, to add songs to the week's playlist and to play the shared jukebox. One host (admin) owns the Spotify Premium account, starts each week, and controls the jukebox on/off switch and invites.
 
 ## Product Purpose
-A small private web app for one band's weekly meetup. Each week the host starts a new week with a title, a short description and optional small images. Members search Spotify and add songs to the current week's playlist. Any member can start the jukebox at any time; it plays the latest week's picks in random order through the host's Spotify account. Success: members add songs easily, the music keeps playing, and everyone can see what is playing and who picked it. Setup and running cost stay close to zero (domain only).
+A small private web app for one band's weekly meetup. Each week the host starts a new week with a title, a short description and optional small images. Members search Spotify and add songs to the current week's playlist. Any member can start the jukebox at any time; it plays the latest week's picks through the host's Spotify account, starting from any song a member chooses and continuing in the order songs were added. Success: members add songs easily, the music keeps playing, and everyone can see what is playing and who picked it. Setup and running cost stay close to zero (domain only).
 
 ## Positioning
 One shared "aux" for the whole band. Only one member is the active listener at a time, and any other member can steal the aux with a confirmation prompt, while the previous listener cannot refuse. Weekly themed playlists with history. Members never sign in to Spotify; the app plays through the host's account.
@@ -28,10 +28,10 @@ One shared "aux" for the whole band. Only one member is the active listener at a
 ## Capabilities and Constraints
 - Search Spotify, add to the current week only; remove own picks (host can remove any).
 - Weeks: current week plus history of past weeks (read-only). Only the host starts or edits weeks.
-- Jukebox: Play for any member while enabled, random not-yet-played picks from the latest week, takeover prompt, recovery after an outside takeover of the Spotify account, host Enable/Disable switch.
+- Jukebox: Play for any member while enabled, any song from the latest week, then the next one in the order added, takeover prompt, recovery after an outside takeover of the Spotify account, host Enable/Disable switch.
 - Terminology: "aux", "steal the aux", "week", "pick", "current week".
 - Voice: playful copy is already defined in the spec (e.g. "Steal it 😈", "Nobody's on the aux. Hit play and it's yours.").
-- Undecided product facts (spec §10): week image storage and limits, random strategy, end-of-playlist behavior, pick limits, backend hosting and database, invite expiry, password reset, member removal.
+- Undecided product facts (spec §10): week image storage and limits, pick limits, backend hosting and database, invite expiry, password reset, member removal.
 - Full detail: `docs/spec-v1.md`.
 
 ## Brand Commitments
